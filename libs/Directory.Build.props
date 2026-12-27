@@ -1,10 +1,20 @@
 <!--
-  Intentionally (almost) empty.
+  Intentionally almost empty: it stops a search and sets one path.
 
   MSBuild walks upwards until it finds the first Directory.Build.props. This file
   stops that search at "libs/", so that the build settings of EEBUSConformanceTests
   are NOT imposed on the submodules (Hermod, Styx, WWCP_EEBUS, ...). Those repositories
   bring their own settings and are built with their own warning levels.
+
+  The path: Styx and COSE.NET both reference MetrologicalCBOR.NET, but by default not the
+  same copy - Styx takes the one beside it, COSE.NET the submodule below its own libs/.
+  Two copies of one assembly in one build is a conflict waiting to happen, so both are
+  pointed at libs/MetrologicalCBOR.NET. Their own Directory.Build.props import this file.
 -->
 <Project>
+
+  <PropertyGroup>
+    <MetrologicalCBORProject Condition="'$(MetrologicalCBORProject)' == ''">$(MSBuildThisFileDirectory)MetrologicalCBOR.NET\MetrologicalCBOR\MetrologicalCBOR.csproj</MetrologicalCBORProject>
+  </PropertyGroup>
+
 </Project>

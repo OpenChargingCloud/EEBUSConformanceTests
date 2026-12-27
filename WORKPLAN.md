@@ -123,6 +123,7 @@ Guiding principles:
 | Path | Content | Most important files/folders |
 |---|---|---|
 | `libs/Styx` | Base library (Illias, CLI, …), Apache-2.0 | `Styx/Illias/` (helpers, `Time/Timestamp.cs`), `Styx/CLI/` |
+| `libs/MetrologicalCBOR.NET`, `libs/COSE.NET` | SI units, CBOR and COSE, Apache-2.0, net11.0; part of Styx until 2026-12-16 | nothing here uses them directly: Styx references the first, `WWCP_CoreData` the second |
 | `libs/Hermod` | Networking stack, Apache-2.0, net11.0 | `Hermod/HTTP1/WebSocket/` (client + server), `Hermod/DNS/` (client + server, multicast capable, SRV/PTR/TXT), `Hermod/TLS/`, `Hermod/PKI/`, `Hermod/Logging/` |
 | `libs/ship-go` | SHIP 1.0.1 reference (Go, enbility) | `model/model.go` (SHIP messages), `ship/` (state machines `hs_init.go`, `hs_hello.go`, `hs_prot.go`, `hs_pin.go`, `hs_access.go`, timers in `ship/types.go`), `mdns/mdns.go` (TXT records), `cert/cert.go` (TLS/SKI), `hub/` (double connections, pairing), `ws/` (framing), `docs/SPEC_COMPLIANCE.md`, `ARCHITECTURE.md`, `examples/` |
 | `libs/spine-go` | SPINE 1.3.0 reference (Go, enbility) | `model/` (~26k lines of data model including `datagram.go`, `commandframe.go`, `commondatatypes.go`, `PRIMARYKEY_TAG_GUIDELINES.md`, `UPDATE_SYSTEM_GUIDE.md`), `spine/` (DeviceLocal/Remote, NodeManagement, subscription/binding/heartbeat managers, `send.go`), `spine/testdata/` + `integration_tests/testdata/` (golden JSON!) |
@@ -730,6 +731,14 @@ comment is.
   and opened issue #1, the first time its issue path ran on a runner. Its streak counter
   was one too high, because `gh` reports a running run's conclusion as `""` rather than
   `null`; fixed in the same change.
+* **2026-12-27 — MetrologicalCBOR.NET and COSE.NET.** Styx moved its CBOR and COSE code
+  into two repositories on 2026-12-16 (`89a9fbb7`, `47306f84`) and expects the first one
+  beside itself; `WWCP_CoreData` expects the second. From the 17th on every upstream build
+  failed inside Styx: `upstream-drift.yml` (issue #3) and the WWCP_EEBUS nightly. Both are
+  submodules now, checked out by all three workflows and moved by the drift run.
+  `libs/Directory.Build.props` sets `MetrologicalCBORProject`, because COSE.NET would
+  otherwise build against a second copy below its own `libs/`. The foundation pins did not
+  move with this; at these pins neither library is referenced yet.
 * An `.editorconfig` modelled after the Hermod style.
 * **Acceptance:** the CI is green on both operating systems (the interoperability category
   excluded for now).
