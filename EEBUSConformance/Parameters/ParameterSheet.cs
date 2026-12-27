@@ -282,13 +282,13 @@ namespace cloud.charging.open.protocols.EEBUS.Conformance
                                                     MGCP  = new MonitoringParameters {
                                                                 Polling              = false,
                                                                 Notification         = true,
-                                                                PhaseToPhaseVoltage  = false
+                                                                PhaseToPhaseVoltage  = true
                                                             },
 
                                                     MPC   = new MonitoringParameters {
                                                                 Polling              = false,
                                                                 Notification         = true,
-                                                                PhaseToPhaseVoltage  = false
+                                                                PhaseToPhaseVoltage  = true
                                                             }
 
                                                 }

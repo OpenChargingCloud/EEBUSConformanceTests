@@ -1248,6 +1248,12 @@ In order of priority:
 > **The six defects it found** are findings 8–13 in `docs/spec-deviations.md`. Ten official test
 > cases failed on one missing rule (037); twenty-six failed because a monitoring appliance read
 > values the meter itself had disclaimed.
+>
+> **2026-12-28 — 249 passed, 14 not applicable.** The stack can measure the voltage between two
+> phases now, so its parameter sheet declares it and the eighteen `*ACVoltage` cases about it
+> run instead of being not applicable. That came out of findings 14 and 15, neither of which this
+> suite had found. `TC_SPINE_RTS_001` really announces an arbitrary client feature type now;
+> before, it only added an unknown element next to it.
 
 > **Result.** `EEBUSConformance/` holds the catalog as data (`Catalog/`), the manufacturer
 > declarations (`Parameters/ParameterSheet.cs`), the two test tools (`TestTool/`), the runner and

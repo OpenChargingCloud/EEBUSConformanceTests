@@ -471,3 +471,29 @@ following limit whenever it (re)discovers a controllable system (rule 913, `Anno
 monitored device can publish a measurement together with the state of that measurement
 (`AMonitoredDevice.Set`, `MeasurementValueStateType`) — without which finding 13 could not have
 been detected from the outside at all.
+
+Found on 2026-12-28 by reading what eebus-go had fixed on its side between our two pins
+(`425d52f6` to `afed325c`), and then asking the same of this stack. Neither was visible to the
+conformance suite: the first is a rule no test case checks, and the second sat behind eighteen
+cases our own parameter sheet declared not applicable. The specification passages below are
+quoted from eebus-go #262 and #263, because `docs/specs` was not at hand.
+
+14. **A feature type occurred twice on one entity.** The SPINE Protocol and Resource Guidelines
+    1.0.0, § 3.4, say "each featureType SHALL occur at most once per Entity", with no exception for
+    the role. Both actors of LPC and LPP had a `DeviceDiagnosis` client next to a
+    `DeviceDiagnosis` server, and so had a car with a sleep mode and an energy manager for a
+    charging station; a limited energy manager which also monitors had `DeviceConfiguration` and
+    `ElectricalConnection` twice as well. The code knew the rule and read it per role, because
+    "the certified Go implementation does the same" - until a certification flagged it there.
+    Every use case now acts through one client feature of the type `Generic`
+    (`AUseCase.ClientFeature`); the server features are unchanged. Pinned by
+    `FeatureTypesPerEntityTests`.
+15. **The voltage between two phases was neither written nor read correctly.** MPC and MGCP
+    describe it with two elements, `acMeasuredPhases` and `acMeasuredInReferenceTo`: a to b, b to c
+    and c to a (MPC-041/4 to /6). `AMonitoredDevice` would have written the pair into the first and
+    "neutral" into the second, had any device offered such a voltage; none did.
+    `AMonitoringAppliance` ignored the second element, and that half was live: a meter which
+    reports 400 volts from c to a had them read as a voltage of phase C. Fixed in both, with
+    `PhasePairs` as the one place which knows the two spellings. `MPCMonitoredUnit` and
+    `MGCPGridConnectionPoint` take a `VoltageBetweenPhases` now, so the eighteen cases run - and
+    pass.

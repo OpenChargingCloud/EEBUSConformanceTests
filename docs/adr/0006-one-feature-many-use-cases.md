@@ -29,8 +29,13 @@ for **one entity to play two use cases at once**:
 * the meter at a grid connection point is regularly the monitored unit of MPC as well as the grid
   connection point of MGCP.
 
-SPINE allows **at most one feature of a given feature type and role per entity** (1.3.0, Table 21
-and the note beneath it). So those pairs do not get a feature each. They share one.
+SPINE allows **at most one feature of a given feature type per entity** (1.3.0, Table 21 and the
+note beneath it). So those pairs do not get a feature each. They share one.
+
+> *Corrected on 2026-12-28.* This said "feature type **and role**". The rule has no exception for
+> the role, so a client feature and a server feature of the same type on one entity break it too.
+> Since then everything an entity does as a client goes through one feature of the type `Generic`;
+> see finding 14 in `docs/spec-deviations.md`.
 
 ## Decision
 

@@ -1,15 +1,15 @@
 # EEBUS conformance report — WWCP_EEBUS
 
-*2026-07-26 20:31:36 UTC · GraphDefined GmbH · SHIP 1.0 · SPINE 1.3.0 · actors CS, EG, GCP, MA, MU*
+*2026-12-27 23:14:59 UTC · GraphDefined GmbH · SHIP 1.0 · SPINE 1.3.0 · actors CS, EG, GCP, MA, MU*
 
 Catalog: `EEBus_SHIP_TestSpecification_V1.0.0`, `EEBus_SPINE_TestSpecification_V1.0.0`. Identifiers are the official ones.
 
 | Verdict | Cases |
 |---|---|
-| ✅ passed | 231 |
+| ✅ passed | 249 |
 | ⚠️ warning | 3 |
 | ❌ failed | 1 |
-| ➖ not applicable | 32 |
+| ➖ not applicable | 14 |
 | 🚧 not implemented | 0 |
 | ❔ inconclusive | 0 |
 
@@ -346,9 +346,9 @@ Catalog: `EEBus_SHIP_TestSpecification_V1.0.0`, `EEBus_SPINE_TestSpecification_V
 | `ATC_MGCP_SCE6_PT_GCPACVoltage_001` | The grid connection point sends the AC voltage between phase A and neutral | Server (GCP) | M | ✅ passed |  |
 | `ATC_MGCP_SCE6_PT_GCPACVoltage_002` | The grid connection point sends the AC voltage between phase B and neutral | Server (GCP) | M | ✅ passed |  |
 | `ATC_MGCP_SCE6_PT_GCPACVoltage_003` | The grid connection point sends the AC voltage between phase C and neutral | Server (GCP) | M | ✅ passed |  |
-| `ATC_MGCP_SCE6_PT_GCPACVoltage_004` | The grid connection point sends the AC voltage between phase A and phase B | Server (GCP) | M | ➖ not applicable | the device does not measure the voltage between two phases (parameter sheet, "Phase-to-phase AC Voltage") |
-| `ATC_MGCP_SCE6_PT_GCPACVoltage_005` | The grid connection point sends the AC voltage between phase B and phase C | Server (GCP) | M | ➖ not applicable | the device does not measure the voltage between two phases (parameter sheet, "Phase-to-phase AC Voltage") |
-| `ATC_MGCP_SCE6_PT_GCPACVoltage_006` | The grid connection point sends the AC voltage between phase C and phase A | Server (GCP) | M | ➖ not applicable | the device does not measure the voltage between two phases (parameter sheet, "Phase-to-phase AC Voltage") |
+| `ATC_MGCP_SCE6_PT_GCPACVoltage_004` | The grid connection point sends the AC voltage between phase A and phase B | Server (GCP) | M | ✅ passed |  |
+| `ATC_MGCP_SCE6_PT_GCPACVoltage_005` | The grid connection point sends the AC voltage between phase B and phase C | Server (GCP) | M | ✅ passed |  |
+| `ATC_MGCP_SCE6_PT_GCPACVoltage_006` | The grid connection point sends the AC voltage between phase C and phase A | Server (GCP) | M | ✅ passed |  |
 | `ATC_MGCP_SCE7_PT_GCPFrequency_001` | The grid connection point sends the frequency | Server (GCP) | M | ✅ passed |  |
 
 ### UseCase — MGCP MA
@@ -376,12 +376,12 @@ Catalog: `EEBus_SHIP_TestSpecification_V1.0.0`, `EEBus_SPINE_TestSpecification_V
 | `ATC_MGCP_SCE6_NT_MAACVoltage_004` | The monitoring appliance discards an AC voltage between phase B and neutral which is out of range or erroneous | Client (MA) | M | ✅ passed |  |
 | `ATC_MGCP_SCE6_PT_MAACVoltage_005` | The monitoring appliance receives the AC voltage between phase C and neutral with state "normal" | Client (MA) | M | ✅ passed |  |
 | `ATC_MGCP_SCE6_NT_MAACVoltage_006` | The monitoring appliance discards an AC voltage between phase C and neutral which is out of range or erroneous | Client (MA) | M | ✅ passed |  |
-| `ATC_MGCP_SCE6_PT_MAACVoltage_007` | The monitoring appliance receives the AC voltage between phase A and phase B with state "normal" | Client (MA) | M | ➖ not applicable | the device does not measure the voltage between two phases (parameter sheet, "Phase-to-phase AC Voltage") |
-| `ATC_MGCP_SCE6_NT_MAACVoltage_008` | The monitoring appliance discards an AC voltage between phase A and phase B which is out of range or erroneous | Client (MA) | M | ➖ not applicable | the device does not measure the voltage between two phases (parameter sheet, "Phase-to-phase AC Voltage") |
-| `ATC_MGCP_SCE6_PT_MAACVoltage_009` | The monitoring appliance receives the AC voltage between phase B and phase C with state "normal" | Client (MA) | M | ➖ not applicable | the device does not measure the voltage between two phases (parameter sheet, "Phase-to-phase AC Voltage") |
-| `ATC_MGCP_SCE6_NT_MAACVoltage_010` | The monitoring appliance discards an AC voltage between phase B and phase C which is out of range or erroneous | Client (MA) | M | ➖ not applicable | the device does not measure the voltage between two phases (parameter sheet, "Phase-to-phase AC Voltage") |
-| `ATC_MGCP_SCE6_PT_MAACVoltage_011` | The monitoring appliance receives the AC voltage between phase C and phase A with state "normal" | Client (MA) | M | ➖ not applicable | the device does not measure the voltage between two phases (parameter sheet, "Phase-to-phase AC Voltage") |
-| `ATC_MGCP_SCE6_NT_MAACVoltage_012` | The monitoring appliance discards an AC voltage between phase C and phase A which is out of range or erroneous | Client (MA) | M | ➖ not applicable | the device does not measure the voltage between two phases (parameter sheet, "Phase-to-phase AC Voltage") |
+| `ATC_MGCP_SCE6_PT_MAACVoltage_007` | The monitoring appliance receives the AC voltage between phase A and phase B with state "normal" | Client (MA) | M | ✅ passed |  |
+| `ATC_MGCP_SCE6_NT_MAACVoltage_008` | The monitoring appliance discards an AC voltage between phase A and phase B which is out of range or erroneous | Client (MA) | M | ✅ passed |  |
+| `ATC_MGCP_SCE6_PT_MAACVoltage_009` | The monitoring appliance receives the AC voltage between phase B and phase C with state "normal" | Client (MA) | M | ✅ passed |  |
+| `ATC_MGCP_SCE6_NT_MAACVoltage_010` | The monitoring appliance discards an AC voltage between phase B and phase C which is out of range or erroneous | Client (MA) | M | ✅ passed |  |
+| `ATC_MGCP_SCE6_PT_MAACVoltage_011` | The monitoring appliance receives the AC voltage between phase C and phase A with state "normal" | Client (MA) | M | ✅ passed |  |
+| `ATC_MGCP_SCE6_NT_MAACVoltage_012` | The monitoring appliance discards an AC voltage between phase C and phase A which is out of range or erroneous | Client (MA) | M | ✅ passed |  |
 | `ATC_MGCP_SCE7_PT_MAFrequency_001` | The monitoring appliance receives the frequency with state "normal" | Client (MA) | M | ✅ passed |  |
 | `ATC_MGCP_SCE7_NT_MAFrequency_002` | The monitoring appliance discards a frequency which is out of range or erroneous | Client (MA) | M | ✅ passed |  |
 
@@ -405,9 +405,9 @@ Catalog: `EEBus_SHIP_TestSpecification_V1.0.0`, `EEBus_SPINE_TestSpecification_V
 | `ATC_MPC_SCE4_PT_MUACVoltage_001` | The monitored unit sends the AC voltage between phase A and neutral | Server (MU) | M | ✅ passed |  |
 | `ATC_MPC_SCE4_PT_MUACVoltage_002` | The monitored unit sends the AC voltage between phase B and neutral | Server (MU) | M | ✅ passed |  |
 | `ATC_MPC_SCE4_PT_MUACVoltage_003` | The monitored unit sends the AC voltage between phase C and neutral | Server (MU) | M | ✅ passed |  |
-| `ATC_MPC_SCE4_PT_MUACVoltage_004` | The monitored unit sends the AC voltage between phase A and phase B | Server (MU) | M | ➖ not applicable | the device does not measure the voltage between two phases (parameter sheet, "Phase-to-phase AC Voltage") |
-| `ATC_MPC_SCE4_PT_MUACVoltage_005` | The monitored unit sends the AC voltage between phase B and phase C | Server (MU) | M | ➖ not applicable | the device does not measure the voltage between two phases (parameter sheet, "Phase-to-phase AC Voltage") |
-| `ATC_MPC_SCE4_PT_MUACVoltage_006` | The monitored unit sends the AC voltage between phase C and phase A | Server (MU) | M | ➖ not applicable | the device does not measure the voltage between two phases (parameter sheet, "Phase-to-phase AC Voltage") |
+| `ATC_MPC_SCE4_PT_MUACVoltage_004` | The monitored unit sends the AC voltage between phase A and phase B | Server (MU) | M | ✅ passed |  |
+| `ATC_MPC_SCE4_PT_MUACVoltage_005` | The monitored unit sends the AC voltage between phase B and phase C | Server (MU) | M | ✅ passed |  |
+| `ATC_MPC_SCE4_PT_MUACVoltage_006` | The monitored unit sends the AC voltage between phase C and phase A | Server (MU) | M | ✅ passed |  |
 | `ATC_MPC_SCE5_PT_MUFrequency_001` | The monitored unit sends the frequency | Server (MU) | M | ✅ passed |  |
 
 ### UseCase — MPC MA
@@ -440,12 +440,12 @@ Catalog: `EEBus_SHIP_TestSpecification_V1.0.0`, `EEBus_SPINE_TestSpecification_V
 | `ATC_MPC_SCE4_NT_MAACVoltage_004` | The monitoring appliance discards an AC voltage between phase B and neutral which is out of range or erroneous | Client (MA) | M | ✅ passed |  |
 | `ATC_MPC_SCE4_PT_MAACVoltage_005` | The monitoring appliance receives the AC voltage between phase C and neutral with state "normal" | Client (MA) | M | ✅ passed |  |
 | `ATC_MPC_SCE4_NT_MAACVoltage_006` | The monitoring appliance discards an AC voltage between phase C and neutral which is out of range or erroneous | Client (MA) | M | ✅ passed |  |
-| `ATC_MPC_SCE4_PT_MAACVoltage_007` | The monitoring appliance receives the AC voltage between phase A and phase B with state "normal" | Client (MA) | M | ➖ not applicable | the device does not measure the voltage between two phases (parameter sheet, "Phase-to-phase AC Voltage") |
-| `ATC_MPC_SCE4_NT_MAACVoltage_008` | The monitoring appliance discards an AC voltage between phase A and phase B which is out of range or erroneous | Client (MA) | M | ➖ not applicable | the device does not measure the voltage between two phases (parameter sheet, "Phase-to-phase AC Voltage") |
-| `ATC_MPC_SCE4_PT_MAACVoltage_009` | The monitoring appliance receives the AC voltage between phase B and phase C with state "normal" | Client (MA) | M | ➖ not applicable | the device does not measure the voltage between two phases (parameter sheet, "Phase-to-phase AC Voltage") |
-| `ATC_MPC_SCE4_NT_MAACVoltage_010` | The monitoring appliance discards an AC voltage between phase B and phase C which is out of range or erroneous | Client (MA) | M | ➖ not applicable | the device does not measure the voltage between two phases (parameter sheet, "Phase-to-phase AC Voltage") |
-| `ATC_MPC_SCE4_PT_MAACVoltage_011` | The monitoring appliance receives the AC voltage between phase C and phase A with state "normal" | Client (MA) | M | ➖ not applicable | the device does not measure the voltage between two phases (parameter sheet, "Phase-to-phase AC Voltage") |
-| `ATC_MPC_SCE4_NT_MAACVoltage_012` | The monitoring appliance discards an AC voltage between phase C and phase A which is out of range or erroneous | Client (MA) | M | ➖ not applicable | the device does not measure the voltage between two phases (parameter sheet, "Phase-to-phase AC Voltage") |
+| `ATC_MPC_SCE4_PT_MAACVoltage_007` | The monitoring appliance receives the AC voltage between phase A and phase B with state "normal" | Client (MA) | M | ✅ passed |  |
+| `ATC_MPC_SCE4_NT_MAACVoltage_008` | The monitoring appliance discards an AC voltage between phase A and phase B which is out of range or erroneous | Client (MA) | M | ✅ passed |  |
+| `ATC_MPC_SCE4_PT_MAACVoltage_009` | The monitoring appliance receives the AC voltage between phase B and phase C with state "normal" | Client (MA) | M | ✅ passed |  |
+| `ATC_MPC_SCE4_NT_MAACVoltage_010` | The monitoring appliance discards an AC voltage between phase B and phase C which is out of range or erroneous | Client (MA) | M | ✅ passed |  |
+| `ATC_MPC_SCE4_PT_MAACVoltage_011` | The monitoring appliance receives the AC voltage between phase C and phase A with state "normal" | Client (MA) | M | ✅ passed |  |
+| `ATC_MPC_SCE4_NT_MAACVoltage_012` | The monitoring appliance discards an AC voltage between phase C and phase A which is out of range or erroneous | Client (MA) | M | ✅ passed |  |
 | `ATC_MPC_SCE5_PT_MAFrequency_001` | The monitoring appliance receives the frequency with state "normal" | Client (MA) | M | ✅ passed |  |
 | `ATC_MPC_SCE5_NT_MAFrequency_002` | The monitoring appliance discards a frequency which is out of range or erroneous | Client (MA) | M | ✅ passed |  |
 
@@ -695,9 +695,9 @@ Verifies `[LPP-TS-001/1]`, `[LPP-TS-008]`, `[LPP-TS-008/1]`, `[LPP-TS-025]`.
 | `[MGCP-TS-006/1]` | MGCP 1.0.0, 2.4.6.1 | `ATC_MGCP_SCE6_PT_GCPACVoltage_001`, `ATC_MGCP_SCE6_PT_MAACVoltage_001` | ✅ passed |
 | `[MGCP-TS-006/2]` | MGCP 1.0.0, 2.4.6.1 | `ATC_MGCP_SCE6_PT_GCPACVoltage_002`, `ATC_MGCP_SCE6_PT_MAACVoltage_003` | ✅ passed |
 | `[MGCP-TS-006/3]` | MGCP 1.0.0, 2.4.6.1 | `ATC_MGCP_SCE6_PT_GCPACVoltage_003`, `ATC_MGCP_SCE6_PT_MAACVoltage_005` | ✅ passed |
-| `[MGCP-TS-006/4]` | MGCP 1.0.0, 2.4.6.1 | `ATC_MGCP_SCE6_PT_GCPACVoltage_004`, `ATC_MGCP_SCE6_PT_MAACVoltage_007` | ➖ not applicable |
-| `[MGCP-TS-006/5]` | MGCP 1.0.0, 2.4.6.1 | `ATC_MGCP_SCE6_PT_GCPACVoltage_005`, `ATC_MGCP_SCE6_PT_MAACVoltage_009` | ➖ not applicable |
-| `[MGCP-TS-006/6]` | MGCP 1.0.0, 2.4.6.1 | `ATC_MGCP_SCE6_PT_GCPACVoltage_006`, `ATC_MGCP_SCE6_PT_MAACVoltage_011` | ➖ not applicable |
+| `[MGCP-TS-006/4]` | MGCP 1.0.0, 2.4.6.1 | `ATC_MGCP_SCE6_PT_GCPACVoltage_004`, `ATC_MGCP_SCE6_PT_MAACVoltage_007` | ✅ passed |
+| `[MGCP-TS-006/5]` | MGCP 1.0.0, 2.4.6.1 | `ATC_MGCP_SCE6_PT_GCPACVoltage_005`, `ATC_MGCP_SCE6_PT_MAACVoltage_009` | ✅ passed |
+| `[MGCP-TS-006/6]` | MGCP 1.0.0, 2.4.6.1 | `ATC_MGCP_SCE6_PT_GCPACVoltage_006`, `ATC_MGCP_SCE6_PT_MAACVoltage_011` | ✅ passed |
 | `[MGCP-TS-006/7]` | MGCP 1.0.0, 2.4.6.1 | `ATC_MGCP_SCE6_PT_GCPACVoltage_001`, `ATC_MGCP_SCE6_PT_GCPACVoltage_002`, `ATC_MGCP_SCE6_PT_GCPACVoltage_003`, `ATC_MGCP_SCE6_PT_GCPACVoltage_004`, `ATC_MGCP_SCE6_PT_GCPACVoltage_005`, `ATC_MGCP_SCE6_PT_GCPACVoltage_006`, `ATC_MGCP_SCE6_PT_MAACVoltage_001`, `ATC_MGCP_SCE6_PT_MAACVoltage_003`, `ATC_MGCP_SCE6_PT_MAACVoltage_005`, `ATC_MGCP_SCE6_PT_MAACVoltage_007`, `ATC_MGCP_SCE6_PT_MAACVoltage_009`, `ATC_MGCP_SCE6_PT_MAACVoltage_011` | ✅ passed |
 | `[MGCP-TS-007]` | MGCP 1.0.0, 2.4, 2.4.7.1 | `ATC_MGCP_SCE7_PT_GCPFrequency_001`, `ATC_MGCP_SCE7_PT_MAFrequency_001` | ✅ passed |
 | `[MGCP-TS-008]` | MGCP 1.0.0, 2.6.2 | `ATC_MGCP_SCE2_NT_MATotalActivePower_002`, `ATC_MGCP_SCE3_NT_MATotalFeedInEnergy_002`, `ATC_MGCP_SCE4_NT_MATotalConsumedEnergy_002`, `ATC_MGCP_SCE5_NT_MAActiveACCurrent_002`, `ATC_MGCP_SCE5_NT_MAActiveACCurrent_004`, `ATC_MGCP_SCE5_NT_MAActiveACCurrent_006`, `ATC_MGCP_SCE6_NT_MAACVoltage_002`, `ATC_MGCP_SCE6_NT_MAACVoltage_004`, `ATC_MGCP_SCE6_NT_MAACVoltage_006`, `ATC_MGCP_SCE6_NT_MAACVoltage_008`, `ATC_MGCP_SCE6_NT_MAACVoltage_010`, `ATC_MGCP_SCE6_NT_MAACVoltage_012`, `ATC_MGCP_SCE7_NT_MAFrequency_002` | ✅ passed |
@@ -726,9 +726,9 @@ Verifies `[LPP-TS-001/1]`, `[LPP-TS-008]`, `[LPP-TS-008/1]`, `[LPP-TS-025]`.
 | `[MPC-TS-006/1]` | MPC 1.0.0, 2.3.4.1 | `ATC_MPC_SCE4_PT_MUACVoltage_001`, `ATC_MPC_SCE4_PT_MAACVoltage_001` | ✅ passed |
 | `[MPC-TS-006/2]` | MPC 1.0.0, 2.3.4.1 | `ATC_MPC_SCE4_PT_MUACVoltage_002`, `ATC_MPC_SCE4_PT_MAACVoltage_003` | ✅ passed |
 | `[MPC-TS-006/3]` | MPC 1.0.0, 2.3.4.1 | `ATC_MPC_SCE4_PT_MUACVoltage_003`, `ATC_MPC_SCE4_PT_MAACVoltage_005` | ✅ passed |
-| `[MPC-TS-006/4]` | MPC 1.0.0, 2.3.4.1 | `ATC_MPC_SCE4_PT_MUACVoltage_004`, `ATC_MPC_SCE4_PT_MAACVoltage_007` | ➖ not applicable |
-| `[MPC-TS-006/5]` | MPC 1.0.0, 2.3.4.1 | `ATC_MPC_SCE4_PT_MUACVoltage_005`, `ATC_MPC_SCE4_PT_MAACVoltage_009` | ➖ not applicable |
-| `[MPC-TS-006/6]` | MPC 1.0.0, 2.3.4.1 | `ATC_MPC_SCE4_PT_MUACVoltage_006`, `ATC_MPC_SCE4_PT_MAACVoltage_011` | ➖ not applicable |
+| `[MPC-TS-006/4]` | MPC 1.0.0, 2.3.4.1 | `ATC_MPC_SCE4_PT_MUACVoltage_004`, `ATC_MPC_SCE4_PT_MAACVoltage_007` | ✅ passed |
+| `[MPC-TS-006/5]` | MPC 1.0.0, 2.3.4.1 | `ATC_MPC_SCE4_PT_MUACVoltage_005`, `ATC_MPC_SCE4_PT_MAACVoltage_009` | ✅ passed |
+| `[MPC-TS-006/6]` | MPC 1.0.0, 2.3.4.1 | `ATC_MPC_SCE4_PT_MUACVoltage_006`, `ATC_MPC_SCE4_PT_MAACVoltage_011` | ✅ passed |
 | `[MPC-TS-006/7]` | MPC 1.0.0, 2.3.4.1 | `ATC_MPC_SCE4_PT_MUACVoltage_001`, `ATC_MPC_SCE4_PT_MUACVoltage_002`, `ATC_MPC_SCE4_PT_MUACVoltage_003`, `ATC_MPC_SCE4_PT_MUACVoltage_004`, `ATC_MPC_SCE4_PT_MUACVoltage_005`, `ATC_MPC_SCE4_PT_MUACVoltage_006`, `ATC_MPC_SCE4_PT_MAACVoltage_001`, `ATC_MPC_SCE4_PT_MAACVoltage_003`, `ATC_MPC_SCE4_PT_MAACVoltage_005`, `ATC_MPC_SCE4_PT_MAACVoltage_007`, `ATC_MPC_SCE4_PT_MAACVoltage_009`, `ATC_MPC_SCE4_PT_MAACVoltage_011` | ✅ passed |
 | `[MPC-TS-007]` | MPC 1.0.0, 2.3, 2.3.5.1 | `ATC_MPC_SCE5_PT_MUFrequency_001`, `ATC_MPC_SCE5_PT_MAFrequency_001` | ✅ passed |
 | `[MPC-TS-008]` | MPC 1.0.0, 2.5.2 | `ATC_MPC_SCE1_NT_MATotalActivePower_002`, `ATC_MPC_SCE1_NT_MAPhaseActivePower_002`, `ATC_MPC_SCE1_NT_MAPhaseActivePower_004`, `ATC_MPC_SCE1_NT_MAPhaseActivePower_006`, `ATC_MPC_SCE2_NT_MATotalConsumedEnergy_002`, `ATC_MPC_SCE2_NT_MATotalProducedEnergy_002`, `ATC_MPC_SCE3_NT_MAActiveACCurrent_002`, `ATC_MPC_SCE3_NT_MAActiveACCurrent_004`, `ATC_MPC_SCE3_NT_MAActiveACCurrent_006`, `ATC_MPC_SCE4_NT_MAACVoltage_002`, `ATC_MPC_SCE4_NT_MAACVoltage_004`, `ATC_MPC_SCE4_NT_MAACVoltage_006`, `ATC_MPC_SCE4_NT_MAACVoltage_008`, `ATC_MPC_SCE4_NT_MAACVoltage_010`, `ATC_MPC_SCE4_NT_MAACVoltage_012`, `ATC_MPC_SCE5_NT_MAFrequency_002` | ✅ passed |

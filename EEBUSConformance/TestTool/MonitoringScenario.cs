@@ -158,14 +158,16 @@ namespace cloud.charging.open.protocols.EEBUS.Conformance
                                                                                  Curtailment: sheet.PowerLimitFactor,
                                                                                  Current:     sheet.ActiveACCurrent,
                                                                                  Voltage:     sheet.ACVoltage,
-                                                                                 Frequency:   sheet.Frequency)
+                                                                                 Frequency:   sheet.Frequency,
+                                                                                 VoltageBetweenPhases:  sheet.ACVoltage && sheet.PhaseToPhaseVoltage)
                                                    : new MPCMonitoredUnit(measuredEntity,
                                                                           phases,
                                                                           PowerPerPhase: sheet.PhaseActivePower,
                                                                           Energy:        sheet.TotalConsumedEnergy || sheet.TotalProducedEnergy,
                                                                           Current:       sheet.ActiveACCurrent,
                                                                           Voltage:       sheet.ACVoltage,
-                                                                          Frequency:     sheet.Frequency);
+                                                                          Frequency:     sheet.Frequency,
+                                                                          VoltageBetweenPhases:  sheet.ACVoltage && sheet.PhaseToPhaseVoltage);
 
             AMonitoringAppliance  appliance  = grid
                                                    ? new MGCPMonitoringAppliance(applianceEntity)

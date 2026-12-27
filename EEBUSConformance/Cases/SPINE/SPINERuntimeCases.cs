@@ -399,10 +399,20 @@ namespace cloud.charging.open.protocols.EEBUS.Conformance
 
         protected override Action<SPINETestTool>? Configure
 
-            => tool => tool.Mutate = Append(SPINENodeManagement.DetailedDiscoveryData,
-                                            "featureInformation",
-                                            "conformanceHint",
-                                            "arbitrary client feature type");
+            => tool => tool.Mutate = datagram => {
+
+                   foreach (var cmd in datagram["datagram"]?["payload"]?["cmd"] as JArray ?? [])
+                       if (cmd[SPINENodeManagement.DetailedDiscoveryData]?["featureInformation"] is JArray features)
+                           foreach (var feature in features.OfType<JObject>())
+                               if (feature["description"] is JObject description &&
+                                   description["role"]?.Value<String>() == "client")
+                               {
+                                   description["featureType"] = FeatureTypeType.DeviceClassification.ToString();
+                               }
+
+                   return datagram;
+
+               };
 
         public override async Task Run(ConformanceContext  Context,
                                        CancellationToken   CancellationToken   = default)
@@ -421,11 +431,11 @@ namespace cloud.charging.open.protocols.EEBUS.Conformance
                           // DeviceClassification client rather than as a generic
                           // one - a type which exists, and which has nothing to
                           // do with limiting power.
-                          foreach (var feature in scenario.Guard.Entity.Features)
+                          await scenario.Commission(CancellationToken);
+
+                          foreach (var feature in scenario.GuardAsSeenBySystem?.Features ?? [])
                               if (feature.Role == RoleType.Client)
                                   step.Observe($"the client feature is announced as {feature.FeatureType}");
-
-                          await scenario.Commission(CancellationToken);
 
                           var written = await scenario.WriteLimit(Context.Parameters.LpcLppTestValue1, true, CancellationToken);
 
