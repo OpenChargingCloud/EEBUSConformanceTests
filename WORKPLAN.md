@@ -738,7 +738,9 @@ comment is.
   submodules now, checked out by all three workflows and moved by the drift run.
   `libs/Directory.Build.props` sets `MetrologicalCBORProject`, because COSE.NET would
   otherwise build against a second copy below its own `libs/`. The foundation pins did not
-  move with this; at these pins neither library is referenced yet.
+  move with this. They followed the same night, once `upstream-drift.yml` was green again
+  (run 52180825966, which also closed issue #3); from those pins on Styx and
+  `WWCP_CoreData` do reference the two.
 * An `.editorconfig` modelled after the Hermod style.
 * **Acceptance:** the CI is green on both operating systems (the interoperability category
   excluded for now).
