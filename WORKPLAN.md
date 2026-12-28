@@ -54,11 +54,13 @@ approval); afterwards the submodule pointer is updated here.
 | **WP10** | ✅ done — **the e-mobility simulations** (`EEBUSSimulations/`, `eebus sim <name>`): the five scenarios of § 5 on one `FakeTimeProvider`, each producing a story with rule numbers and a table of numbers over time. The most valuable of them is `device-replay`, which feeds the **recorded answers of real products** through the ordinary datagram path and reports not what the device said but **what our stack could do with it** — a real Elli wallbox announces seven use cases and we can play all seven, including the EV charging summary, which has no Go reference and was written from the specification alone. It also turned finding U3 into U5. 15 smoke tests |
 | **WP11a** | ✅ done — **the conformance test suite, protocol half** (`EEBUSConformance/`, `eebus conform`): the **whole official catalog** — 33 `TC_SHIP_*` and 31 `TC_SPINE_*` cases with their 52 requirements, roles, applicability and preconditions — as checked-in data, and **every one of the 64 executable** against a device. The test tool is deliberately not a SHIP node: half the catalog consists of things a well behaved node would never do, and all of it runs on a `FakeTimeProvider`, so twenty minutes of protocol take a few hundred milliseconds. Against our own stack: **60 passed, 1 warning, 1 failed, 2 not applicable** — and the run found **four real defects** (findings 4–7 in `docs/spec-deviations.md`), the worst of them one line which failed five test cases at once: the data exchange state refused every SME control message, so a perfectly legal access methods request killed the connection. The one failure is `TC_SHIP_CONN_001` and it stays: the specification's double connection rule and the one ship-go implements disagree, and following the specification would break us against the entire installed base (finding C1). 75 conformance tests |
 | **WP11b** | ✅ done — **the conformance test suite, use case half**: `EEBus_UC_HighLevel_TestSpecification_{LPC,LPP,MGCP,MPC}_V1.0.2` — **203 abstract test cases** (LPC 51, LPP 51, MGCP 47, MPC 54) and their **216 requirements**, all of them executable, together with the four `EEBus_UC_ParameterSheet_*_V1.0.2` worksheets as JSON. The whole catalog is now **267 entries, 267 executable**. Against our own stack: **231 passed, 3 warnings, 1 failed, 32 not applicable, 0 inconclusive** — and the run found **six more real defects** (findings 8–13), the largest of them a rule which was not implemented at all: in "init", the failsafe state and "unlimited/autonomous", nothing but the limit may be written before a heartbeat and a limit have arrived, and the failsafe values were writable by anybody who could open a connection. The identifiers are `ATC_*` rather than `TC_*` — these specifications define *abstract* test cases, out of which the data sets of their section 6.11 derive **452 specific** ones, and the catalog carries both counts |
-| WP12–WP14 | open (order see § 10) |
+| **WP12** | 🟡 begun — the stack talks to a foreign implementation for the first time: **the `controlbox` of eebus-go limits our charging station by LPC** over real TLS, WebSocket and SHIP, and is refused in a way it understands. What was missing for it was `SPINEOverSHIP` in WWCP_EEBUS, the connection between the two halves of the stack; until then every SPINE test ran over a loopback. Getting there found three defects the loopback had hidden (findings 16–18 in `docs/spec-deviations.md`). The other rows of the matrix are open |
+| WP13–WP14 | open (order see § 10) |
 
-**Test inventory:** 119 SHIP + 126 SPINE + 175 use case tests within the stack (4 of them marked
-`[Category("LocalNetwork")]`: real sockets or multicast), 276 conformance tests within the test
-bench, 15 simulation smoke tests, 2 interoperability tests (green in WSL). The CI excludes `LocalNetwork`, because runners
+**Test inventory (2026-12-28):** 121 SHIP + 109 SPINE + 202 use case tests within the stack (some
+of them marked `[Category("LocalNetwork")]`: real sockets or multicast), 264 conformance tests
+within the test bench, 12 simulation smoke tests, 5 interoperability tests (green in WSL and in a
+debian:13 container). The CI excludes `LocalNetwork`, because runners
 provide neither multicast nor a free port 5353 reliably.
 
 **Wire format bugs found in the existing code and fixed** (all of them uncovered by the new
@@ -90,8 +92,10 @@ errors, and WSL already has the **.NET 10 SDK** (10.0.302) — so the interopera
 locally, entirely within WSL (verified: 2/2 green).
 *Since the move to .NET 11 (2026-11-19):* the SDK that counts in WSL is the one on the
 default PATH, `/usr/bin/dotnet` with 11.0.100. `~/.dotnet` there holds only 10.0.400, which
-cannot target `net11.0`; a run of the interoperability tests in WSL after the move has not
-been made yet.
+cannot target `net11.0`.
+*Since 2026-12-28:* the interoperability tests run there on .NET 11 (11.0.101), 5/5 green. The Go
+which counts is Debian's `/usr/bin/go` 1.24.4 by now; `~/.local/go` no longer exists. The three
+reference repositories ask for `go 1.25.0`, which 1.24.4 downloads by itself on the first build.
 **Important:** a Go toolchain inside WSL cannot sensibly be driven from a test run on Windows —
 the Go peer would live in the WSL network namespace, which breaks mDNS discovery and the
 direction where the Go peer connects to us. Therefore, for WP12: **always run the
@@ -99,7 +103,8 @@ interoperability suite on Linux or within WSL**
 (`wsl -e bash -lc "cd … && dotnet test --filter TestCategory=Interop"`), just like the CI does.
 On Windows, `GoToolchain.Require()` reports "inconclusive" together with that hint. The
 reference repositories require Go >= 1.24 (spine-go and eebus-go even pin
-`toolchain go1.24.4`) — the CI was corrected from 1.23 to 1.26 accordingly.
+`toolchain go1.24.4`) — the CI was corrected from 1.23 to 1.26 accordingly. *Since the pins of
+2026-12-28 all three ask for `go 1.25.0`.*
 
 Guiding principles:
 
@@ -1323,11 +1328,14 @@ In order of priority:
 
 ### WP12 — the interoperability harness *(L; needs WP05 for the SHIP part, WP09 for the use case part)*
 
-* `EEBUSInterop_Tests` and the helper class `GoPeer`: it starts the Go examples as processes
-  (`go run ./examples/…` with pre-generated certificates and SKIs, fixed ports, `-autoaccept`
-  flags; the working directory is the respective submodule), waits for log markers, and cleans
-  up reliably (killing the process tree, waiting for the port). All of them with
-  `[Category("Interop")]`.
+> **Begun 2026-12-28** with the `controlbox` row, `LPC/ControlBoxTests.cs`. We connect to it
+> directly, so no mDNS is needed. Open in that row: the failsafe state when the control box
+> disappears, the direction in which it connects to us, and LPP.
+
+* `EEBUSInterop_Tests` and the helper class `GoPeer`: it compiles a Go example once per test run
+  (`go build`; `go run` would put a second process between us and the peer), starts it on a free
+  port with a certificate it generates itself, waits for log markers, and cleans up reliably
+  (killing the process tree, deleting the build). All of them with `[Category("Interop")]`.
 * The matrix (both directions client/server wherever possible):
 
   | Peer | Level | Scenario |
@@ -1335,7 +1343,7 @@ In order of priority:
   | `ship-go/examples/quickstart` respectively `client` | SHIP | the handshake up to complete, close, a double connection |
   | `eebus-go/examples/evse` ↔ our CEM | SPINE + use cases | discovery, EVSECC/EVCC, the OPEV limits |
   | `eebus-go/examples/hems` ↔ our EVSE/EV simulation | SPINE + use cases | the same from the other direction |
-  | `eebus-go/examples/controlbox` ↔ our controllable system | use case LPC | limit/failsafe/heartbeat (the §14a chain) |
+  | 🟡 `eebus-go/examples/controlbox` ↔ our controllable system | use case LPC | ✅ limit, refusal, heartbeat; ⬜ failsafe (the §14a chain) |
   | `eebus-go/examples/ced` ↔ our energy guard | use case LPC | the same from the other direction |
   | EVCC (a binary via Docker, with an EEBUS configuration) | end to end | our CS-LPC as a "controllable device" attached to the EVCC HEMS |
   | `EEBUS.Net` (dotnet) | SHIP | a foreign C# peer, the SHIP handshake |

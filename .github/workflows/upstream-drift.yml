@@ -276,7 +276,7 @@ jobs:
         run: dotnet build WWCP_EEBUS.sln --configuration Release
 
       # This job ran the Interop category and nothing else, and that was a hole. The
-      # Interop category is two tests; the suite actually most exposed to a Go bump is
+      # Interop category was two tests then; the suite most exposed to a Go bump was
       # WWCP_EEBUS_SPINE_Tests, because GoldenDatagrams_OfTheGoReferenceImplementation_Roundtrip
       # reads libs/spine-go/spine/testdata LIVE — every *.json in it. Those tests only ran in
       # the dotnet-stack job above, which keeps the Go modules pinned, so no job ever
@@ -298,7 +298,8 @@ jobs:
         run: dotnet test EEBUSConformanceTests.sln --no-build --configuration Release --filter "TestCategory!=Interop" --logger "console;verbosity=normal" --logger "trx;LogFilePrefix=go-drift-conformance" --results-directory artifacts
 
       # This is the job that earns the workflow its keep. The interoperability suite talks
-      # SHIP and SPINE to the Go implementations over loopback, so a protocol change on
+      # SHIP and SPINE to eebus-go's controlbox over loopback (since 2026-12-28; before that
+      # it only looked for the toolchain and the go.mod files), so a protocol change on
       # their side — a renamed message field, a stricter handshake, a new required
       # extension — shows up here as a failed exchange the night it is committed, which is
       # the only moment when the upstream commit that caused it is still obvious.

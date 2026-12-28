@@ -28,7 +28,7 @@ namespace cloud.charging.open.protocols.EEBUS.Interop.tests
 
     /// <summary>
     /// Verifies the preconditions of the interoperability test suite.
-    /// The suite itself is built in WP12.
+    /// What it is about begins with the ControlBoxTests.
     /// </summary>
     [TestFixture]
     [Category("Interop")]

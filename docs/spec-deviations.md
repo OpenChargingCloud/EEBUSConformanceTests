@@ -497,3 +497,28 @@ quoted from eebus-go #262 and #263, because `docs/specs` was not at hand.
     `PhasePairs` as the one place which knows the two spellings. `MPCMonitoredUnit` and
     `MGCPGridConnectionPoint` take a `VoltageBetweenPhases` now, so the eighteen cases run - and
     pass.
+
+Found on 2026-12-28 by connecting this stack to another implementation for the first time: the
+`controlbox` example of eebus-go, over real TLS and SHIP (`ControlBoxTests`). All three had been
+invisible because every SPINE test ran over a loopback, where both devices know each other from
+the start, an answer is there before the question returns, and no cable can be pulled.
+
+16. **A partner which spoke first stayed "Generic".** A datagram from a feature we do not know yet
+    is accepted, and the feature remembered under a placeholder type. The detailed discovery then
+    filled in its functions and left the type, the role and the device address as they were.
+    eebus-go asks first, so its node management was remembered as `Generic`, our subscription
+    named that type, and it was refused: "found feature NodeManagement is not matching required
+    type Generic". The discovery now decides all of it, and node management is recognised by its
+    address. Pinned by `SPINENodeManagementTests.ADeviceWhichSpeaksFirst_IsKnownForWhatItIsAfterwards`.
+17. **The energy guard waited for answers only it could receive.** Rule 913 has it announce itself
+    to every controllable system it discovers. It did so from within the handling of a datagram,
+    and waited for the answers, which over a real connection are handled by that same thread: every
+    discovery of a controllable system stood still until the response timeout of ten seconds was
+    over. It is no longer waited for, and limits are written one at a time instead, so that an
+    announcement cannot overtake a new one.
+18. **A connection which broke was never given up.** `SHIPWebSocketEndpoint` did not tell the SHIP
+    connection when its network connection was gone. The node kept it for as long as it ran, and
+    a partner which came back was treated as a double connection: depending on which side had the
+    larger SKI, it was refused. Pinned by
+    `SHIPWebSocketEndpointTests.ABrokenNetworkConnection_IsNoticedByBothSides` and
+    `SHIPNodeTests.ALostTransport_MakesRoomForTheNextConnection`.

@@ -190,8 +190,8 @@ jobs:
         with:
           dotnet-version: '11.0.x'
 
-      # ship-go/spine-go/eebus-go require Go 1.24 (spine-go and eebus-go even pin
-      # "toolchain go1.24.4"), so anything older would force a toolchain download.
+      # ship-go, spine-go and eebus-go all ask for "go 1.25.0", so anything older would
+      # force a toolchain download.
       - name: Setup Go
         uses: actions/setup-go@v7
         with:

@@ -62,8 +62,11 @@ dotnet test EEBUSConformanceTests.sln --filter "TestCategory!=Interop"
 ### Interoperability tests
 
 These start the Go reference implementations as external peers and therefore need a Go
-toolchain (>= 1.24 — ship-go, spine-go and eebus-go require it); without one they report
-*inconclusive* instead of failing.
+toolchain (>= 1.25 — ship-go, spine-go and eebus-go require it; an older one, from 1.21 on,
+downloads what it needs); without one they report *inconclusive* instead of failing.
+
+So far there is one peer: the `controlbox` example of eebus-go, which limits our charging station
+by LPC over real TLS and SHIP. The other peers are listed in [WORKPLAN.md](WORKPLAN.md), WP12.
 
 Run them on **Linux, or inside WSL on Windows**, so that both peers share one network stack:
 

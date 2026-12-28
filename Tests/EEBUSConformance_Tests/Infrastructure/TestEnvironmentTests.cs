@@ -54,10 +54,16 @@ namespace cloud.charging.open.protocols.EEBUS.Conformance.tests
         public void GoReferenceImplementations_AreCheckedOut()
         {
 
+            // Not within "Assert.Multiple": "inconclusive" cannot be said there,
+            // and a missing submodule would be reported as a failure instead.
+            var shipGo   = TestEnvironment.RequireSubmodule(TestEnvironment.ShipGo);
+            var spineGo  = TestEnvironment.RequireSubmodule(TestEnvironment.SpineGo);
+            var eebusGo  = TestEnvironment.RequireSubmodule(TestEnvironment.EEBUSGo);
+
             Assert.Multiple(() => {
-                Assert.That(TestEnvironment.RequireSubmodule(TestEnvironment.ShipGo). Exists,  Is.True);
-                Assert.That(TestEnvironment.RequireSubmodule(TestEnvironment.SpineGo).Exists,  Is.True);
-                Assert.That(TestEnvironment.RequireSubmodule(TestEnvironment.EEBUSGo).Exists,  Is.True);
+                Assert.That(shipGo. Exists,  Is.True);
+                Assert.That(spineGo.Exists,  Is.True);
+                Assert.That(eebusGo.Exists,  Is.True);
             });
 
         }

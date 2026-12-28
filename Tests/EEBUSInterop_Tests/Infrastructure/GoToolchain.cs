@@ -76,7 +76,7 @@ namespace cloud.charging.open.protocols.EEBUS.Interop.tests
                        "Run the interoperability tests inside WSL, so that both peers share one " +
                        "network stack: wsl -e bash -lc \"cd <repository> && dotnet test --filter TestCategory=Interop\""
                     : "No Go toolchain found. The interoperability tests run ship-go/spine-go/eebus-go " +
-                      "as external peers and therefore need Go (>= 1.24) on the PATH."
+                      "as external peers and therefore need Go (>= 1.25) on the PATH."
             );
 
         }
