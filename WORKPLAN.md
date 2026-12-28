@@ -752,11 +752,10 @@ comment is.
   repository of its own (`8f6fab38`) and expects it beside itself. The CI of WWCP_EEBUS, which
   builds against the upstream heads, was red within two hours (run 52320399156), on a commit
   which had changed a README. TOTP.NET is a submodule now, checked out by all three workflows
-  and moved by the drift run. The foundation pins did not move with this: `WWCP_CoreData` at
-  `37fa47e` still looks for `TOTPHTTPHeader` in Hermod's namespaces (CS0246 in
-  `WWCPWebSocketServer.cs`), so the adapter does not build against the new Hermod. One `using`
-  there is enough, tried against the heads of the day: 0 errors. Until WWCP_Core has it, the CI
-  of WWCP_EEBUS and the drift run stay red, and Hermod's pin stays before the move.
+  and moved by the drift run. The foundation pins could not move with this, because
+  `WWCP_CoreData` still looked for `TOTPHTTPHeader` in Hermod's namespaces (CS0246 in
+  `WWCPWebSocketServer.cs`) and the adapter needs it. One `using` in WWCP_Core (`2627e94`) was
+  enough, and all six foundation pins followed the same evening.
 * An `.editorconfig` modelled after the Hermod style.
 * **Acceptance:** the CI is green on both operating systems (the interoperability category
   excluded for now).
