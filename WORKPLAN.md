@@ -57,10 +57,11 @@ approval); afterwards the submodule pointer is updated here.
 | **WP12** | 🟡 begun — the stack talks to a foreign implementation for the first time: **the `controlbox` of eebus-go limits our charging station by LPC** over real TLS, WebSocket and SHIP, and is refused in a way it understands. What was missing for it was `SPINEOverSHIP` in WWCP_EEBUS, the connection between the two halves of the stack; until then every SPINE test ran over a loopback. Getting there found three defects the loopback had hidden (findings 16–18 in `docs/spec-deviations.md`). The other rows of the matrix are open |
 | WP13–WP14 | open (order see § 10) |
 
-**Test inventory (2026-12-28):** 121 SHIP + 109 SPINE + 202 use case tests within the stack (some
-of them marked `[Category("LocalNetwork")]`: real sockets or multicast), 264 conformance tests
+**Test inventory (2026-12-28):** 121 SHIP + 109 SPINE + 202 use case tests within the stack (7 of
+them `[Category("Loopback")]`: real sockets on this machine; 1 `[Category("LocalNetwork")]`:
+multicast), 264 conformance tests
 within the test bench, 12 simulation smoke tests, 5 interoperability tests (green in WSL and in a
-debian:13 container). The CI excludes `LocalNetwork`, because runners
+debian:13 container). The CI runs `Loopback` and excludes `LocalNetwork`, because runners
 provide neither multicast nor a free port 5353 reliably.
 
 **Wire format bugs found in the existing code and fixed** (all of them uncovered by the new
@@ -1471,7 +1472,8 @@ handling of multiple entities (an EV appears dynamically below an EVSE and disap
 6. **Interoperability** (WP12): `[Category("Interop")]`, a Linux CI job with Go; locally the
    mDNS cases in addition.
 7. **Conventions:** test names `Method_State_Expectation`; one fixture per class; `[Category]`
-   for `LocalNetwork`, `Interop`, `Slow`; test data builders instead of copy and paste.
+   for `LocalNetwork` (needs multicast, not in the CI), `Loopback` (real sockets on this
+   machine, in the CI), `Interop`, `Slow`; test data builders instead of copy and paste.
 
 ---
 

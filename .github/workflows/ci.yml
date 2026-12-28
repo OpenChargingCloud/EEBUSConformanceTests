@@ -108,8 +108,10 @@ jobs:
         run: dotnet build EEBUSConformanceTests.sln --no-restore --configuration Release
 
       # The protocol stack itself lives in the WWCP_EEBUS submodule and brings its own tests.
-      # "LocalNetwork" is excluded: those tests need multicast and a free port 5353,
-      # which a CI runner does not reliably provide — nightly.yml runs them non-fatally.
+      # "LocalNetwork" is excluded: that is mDNS discovery, which needs multicast and a free
+      # port 5353, and a CI runner does not reliably provide them — nightly.yml runs it
+      # non-fatally. "Loopback" is not excluded: real TLS WebSockets, but only on this
+      # machine and on ports the operating system picks.
       #
       # WWCP_EEBUS now runs this same suite in its own CI, but there it builds against
       # Hermod and Styx *master*, while this leg builds against the submodule pins. Both

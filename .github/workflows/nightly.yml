@@ -98,16 +98,16 @@ jobs:
         timeout-minutes: 90
         run: dotnet test EEBUSConformanceTests.sln --no-build --configuration Release --filter "TestCategory!=Interop" --logger "console;verbosity=normal" --logger "trx;LogFilePrefix=${{ matrix.leg }}-conformance" --results-directory artifacts
 
-      # The two "LocalNetwork" tests of the stack: SHIP mDNS discovery on 224.0.0.251:5353
-      # and the SHIP WebSocket endpoint on a real interface. Informational on purpose — a
+      # The "LocalNetwork" test of the stack: SHIP mDNS discovery on 224.0.0.251:5353. The
+      # WebSocket tests are "Loopback" and run above. Informational on purpose — a
       # hosted runner is not a normal LAN, and the Debian leg is a container on top of one.
       # Multicast is not guaranteed, port 5353 may already be taken by the host resolver,
       # and on the Windows leg the firewall drops inbound multicast by default. A failure
       # here means "the runner could not do mDNS", which says nothing about our discovery
       # code, so it must not turn the night red.
       #
-      # Read the numbers below for a trend instead: these two normally either both pass or
-      # both fail together, so one passing and one failing IS worth investigating.
+      # Read the numbers below for a trend instead: a leg that suddenly stops passing when
+      # it had been green for weeks IS worth investigating.
       - name: Local network probes (informational)
         continue-on-error: true
         timeout-minutes: 15
