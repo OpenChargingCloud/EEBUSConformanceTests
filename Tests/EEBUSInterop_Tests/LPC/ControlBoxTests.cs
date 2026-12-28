@@ -19,6 +19,8 @@
 
 using System.Security.Cryptography.X509Certificates;
 
+using Microsoft.Extensions.Time.Testing;
+
 using NUnit.Framework;
 
 using org.GraphDefined.Vanaheimr.Hermod;
@@ -48,6 +50,11 @@ namespace cloud.charging.open.protocols.EEBUS.Interop.tests
     /// The control box is not told where we are, and does not find us: we
     /// connect to it directly, so that no test depends on mDNS working in
     /// whatever container it runs in.
+    ///
+    /// The control box and everything up to SHIP live in real time. Only the
+    /// clock of our own SPINE device is ours to move: whether it falls back after
+    /// two minutes of silence, and lets go after two hours, is a question about
+    /// that clock and no other.
     /// </summary>
     [TestFixture]
     [Category("Interop")]
@@ -64,6 +71,23 @@ namespace cloud.charging.open.protocols.EEBUS.Interop.tests
         private const           Decimal   Limit          = 100;
         private static readonly TimeSpan  LimitDuration  = new (1, 2, 3);
 
+        /// <summary>
+        /// What our charging station keeps to when nobody controls it: the 4.2 kW
+        /// § 14a leaves every device, for at least two hours.
+        /// </summary>
+        private const           Decimal   FailsafeLimit            = 4200;
+        private static readonly TimeSpan  FailsafeDurationMinimum  = TimeSpan.FromHours(2);
+
+        /// <summary>
+        /// How long the control box or our own stack may take for an answer. The
+        /// response timeout of the stack is no help here: it is measured with the
+        /// clock which only moves when a test moves it.
+        /// </summary>
+        private static readonly TimeSpan  Patience       = TimeSpan.FromSeconds(30);
+
+        private const           String    ConnectionEnded  = "the connection ended";
+
+        private FakeTimeProvider        time         = null!;
         private X509Certificate2        certificate  = null!;
         private SHIPNode                node         = null!;
         private SHIPWebSocketEndpoint   endpoint     = null!;
@@ -75,7 +99,10 @@ namespace cloud.charging.open.protocols.EEBUS.Interop.tests
 
         private TaskCompletionSource<(SPINERemoteDevice Device, SPINEResponse Response)>  discovered  = null!;
 
+        private TaskCompletionSource    disconnected = null!;
+
         private readonly List<String>   problems     = [];
+        private readonly List<UInt32>   transitions  = [];
 
         #endregion
 
@@ -88,8 +115,10 @@ namespace cloud.charging.open.protocols.EEBUS.Interop.tests
             GoToolchain.Require();
             TestEnvironment.RequireSubmodule(TestEnvironment.EEBUSGo);
 
-            problems.Clear();
+            problems.   Clear();
+            transitions.Clear();
 
+            time         = new FakeTimeProvider(DateTimeOffset.UtcNow);
             certificate  = SHIPCertificates.GenerateCertificate("EVSE-Interop");
 
             Assert.That(SHIPCertificates.TryGetSKI(certificate, out var ourSKI, out var error), Is.True, error);
@@ -103,23 +132,31 @@ namespace cloud.charging.open.protocols.EEBUS.Interop.tests
 
             node         = new SHIPNode(ourSKI, SHIP_Id.Parse("EVSE-Interop"), new InMemoryTrustStore([ controlBox.SKI ]));
             endpoint     = new SHIPWebSocketEndpoint(node, certificate, IPPort.Parse(0));
-            device       = new SPINELocalDevice("d:_i:19667_EVSE-Interop", DeviceTypeType.ChargingStation);
+            device       = new SPINELocalDevice("d:_i:19667_EVSE-Interop", DeviceTypeType.ChargingStation, TimeProvider: time);
             spine        = new SPINEOverSHIP(node, device);
             discovered   = new (TaskCreationOptions.RunContinuationsAsynchronously);
+            disconnected = new (TaskCreationOptions.RunContinuationsAsynchronously);
 
             spine.OnDiscovered    += (_, remoteDevice, response)  => discovered.TrySetResult((remoteDevice, response));
             spine.OnError         += (_, _, exception)            => Problem($"exception: {exception}");
-            spine.OnDisconnected  += (_, _)                       => Problem("the connection ended");
+            spine.OnDisconnected  += (_, _)                       => { Problem(ConnectionEnded); disconnected.TrySetResult(); };
 
             // Whatever the reference implementation says and we do not accept is
             // a finding, even where the test gets what it wants in the end.
             device.Events.Subscribe<SPINEDatagramRefused>(refused => Problem($"{refused} - {refused.Datagram.Payload?.Cmd?.FirstOrDefault()?.DataFunction}"));
 
             system       = new LPCControllableSystem(device.AddEntity(EntityTypeType.EVSE)) {
-                               FailsafeLimit            = 4200,
-                               FailsafeDurationMinimum  = TimeSpan.FromHours(2),
+                               FailsafeLimit            = FailsafeLimit,
+                               FailsafeDurationMinimum  = FailsafeDurationMinimum,
                                ConsumptionNominalMax    = 11000
                            };
+
+            system.OnTransition   += (_, transition) => {
+                                         lock (transitions)
+                                         {
+                                             transitions.Add(transition.Transition);
+                                         }
+                                     };
 
             await system.Register();
 
@@ -147,7 +184,7 @@ namespace cloud.charging.open.protocols.EEBUS.Interop.tests
 
         #endregion
 
-        #region (private) Problem(Text) / ConnectAndDiscover() / WatchTheHeartbeat(EnergyGuard)
+        #region (private) Problem(Text) / ConnectAndDiscover() / WatchTheHeartbeat(EnergyGuard) / BecomeLimited() / LoseTheControlBox()
 
         private void Problem(String Text)
         {
@@ -179,7 +216,7 @@ namespace cloud.charging.open.protocols.EEBUS.Interop.tests
 
             Assert.That(connection, Is.Not.Null, "The control box does not accept connections.");
 
-            var finished = await Task.WhenAny(discovered.Task, Task.Delay(TimeSpan.FromSeconds(30)));
+            var finished = await Task.WhenAny(discovered.Task, Task.Delay(Patience));
 
             Assert.That(finished,
                         Is.SameAs(discovered.Task),
@@ -208,14 +245,62 @@ namespace cloud.charging.open.protocols.EEBUS.Interop.tests
         {
 
             var diagnosis     = new UseCaseFeature(FeatureTypeType.DeviceDiagnosis, system.Entity, EnergyGuard);
-            var subscription  = await diagnosis.Subscribe();
+            var subscription  = await diagnosis.Subscribe().WaitAsync(Patience);
 
             Assert.That(subscription.IsError, Is.False, subscription.ToString());
 
-            var heartbeat     = await diagnosis.RequestData(PowerLimitation.HeartbeatData);
+            var heartbeat     = await diagnosis.RequestData(PowerLimitation.HeartbeatData).WaitAsync(Patience);
 
             Assert.That(heartbeat.IsError,                          Is.False, heartbeat.ToString());
             Assert.That(system.StateMachine.LastHeartbeat.HasValue, Is.True,  "The heartbeat of the control box did not arrive.");
+
+        }
+
+
+        /// <summary>
+        /// Connect to the control box and wait until its limit is in force.
+        /// </summary>
+        private async Task BecomeLimited()
+        {
+
+            await WatchTheHeartbeat(await ConnectAndDiscover());
+
+            await controlBox!.WaitFor("Consumption limit accepted.");
+
+            Assert.That(system.StateMachine.State, Is.EqualTo(PowerLimitationState.Limited));
+
+        }
+
+
+        /// <summary>
+        /// The control box loses its power, and two minutes later our charging
+        /// station falls back to its failsafe limit - not earlier, and not
+        /// because the connection is gone: what counts is the last heartbeat.
+        /// </summary>
+        private async Task LoseTheControlBox()
+        {
+
+            await controlBox!.Kill();
+            await disconnected.Task.WaitAsync(Patience);
+
+            // The next connection is a new one, to be discovered again.
+            discovered = new (TaskCreationOptions.RunContinuationsAsynchronously);
+
+            time.Advance(PowerLimitation.HeartbeatTimeout);
+
+            Assert.That(await system.Check(),       Is.Null,  "120 seconds are still in time.");
+            Assert.That(system.StateMachine.State,  Is.EqualTo(PowerLimitationState.Limited));
+
+            time.Advance(TimeSpan.FromSeconds(1));
+
+            Assert.That((await system.Check())?.Transition,  Is.EqualTo(7));
+
+            Assert.Multiple(() => {
+                Assert.That(system.StateMachine.State,       Is.EqualTo(PowerLimitationState.FailsafeState));
+                Assert.That(system.StateMachine.Limitation,  Is.EqualTo(PowerLimitationApplied.FailsafeLimit));
+                Assert.That(system.FailsafeLimit,            Is.EqualTo(FailsafeLimit));
+                Assert.That(system.ConsumptionLimit.IsActive, Is.False, "The limit of the control box is no longer the one in force (rule 009).");
+            });
 
         }
 
@@ -301,6 +386,118 @@ namespace cloud.charging.open.protocols.EEBUS.Interop.tests
                 Assert.That(line,                              Does.StartWith("Consumption limit rejected. Code"));
                 Assert.That(system.ConsumptionLimit.IsActive,  Is.False);
                 Assert.That(system.StateMachine.State,         Is.Not.EqualTo(PowerLimitationState.Limited));
+            });
+
+        }
+
+        #endregion
+
+        #region AsLongAsTheControlBoxBeats_WeStayLimited()
+
+        /// <summary>
+        /// The other half of the failsafe state: not to fall into it while the
+        /// control box is there. We read its heartbeat once; every later one
+        /// comes because we subscribed to it, and it is the only thing between us
+        /// and the failsafe limit.
+        ///
+        /// The control box beats every 58 seconds, and in real time: this test
+        /// waits for one of them.
+        /// </summary>
+        [Test]
+        public async Task AsLongAsTheControlBoxBeats_WeStayLimited()
+        {
+
+            await BecomeLimited();
+
+            // Together the two steps are more silence than we would tolerate.
+            var step       = PowerLimitation.HeartbeatTimeout - TimeSpan.FromSeconds(20);
+
+            time.Advance(step);
+
+            var now        = time.GetUtcNow();
+            var stopwatch  = System.Diagnostics.Stopwatch.StartNew();
+
+            while (system.StateMachine.LastHeartbeat != now && stopwatch.Elapsed < TimeSpan.FromSeconds(90))
+                await Task.Delay(100);
+
+            Assert.That(system.StateMachine.LastHeartbeat, Is.EqualTo(now), "The control box did not send another heartbeat.");
+
+            time.Advance(step);
+
+            Assert.That(await system.Check(), Is.Null);
+
+            Assert.Multiple(() => {
+                Assert.That(system.StateMachine.State,         Is.EqualTo(PowerLimitationState.Limited));
+                Assert.That(system.ConsumptionLimit.Value,     Is.EqualTo(Limit));
+                Assert.That(system.ConsumptionLimit.IsActive,  Is.True);
+                Assert.That(problems,                          Is.Empty);
+            });
+
+        }
+
+        #endregion
+
+        #region WhenTheControlBoxDisappears_OurFailsafeLimitApplies_UntilItIsBack()
+
+        /// <summary>
+        /// The control box loses its power, we fall back to our failsafe limit,
+        /// it comes back as the device it was, and its limit applies again.
+        /// </summary>
+        [Test]
+        public async Task WhenTheControlBoxDisappears_OurFailsafeLimitApplies_UntilItIsBack()
+        {
+
+            await BecomeLimited();
+            await LoseTheControlBox();
+
+            controlBox!.Restart();
+
+            await BecomeLimited();
+
+            Assert.Multiple(() => {
+
+                Assert.That(system.ConsumptionLimit.Value,     Is.EqualTo(Limit));
+                Assert.That(system.ConsumptionLimit.IsActive,  Is.True);
+
+                // From "init" to "limited", to the failsafe state, and straight
+                // back to "limited": neither the new connection nor a heartbeat
+                // alone was a reason to leave the failsafe state.
+                Assert.That(transitions,                       Is.EqualTo(new UInt32[] { 2, 7, 9 }));
+
+                Assert.That(problems,                          Is.EqualTo(new[] { ConnectionEnded }));
+
+            });
+
+        }
+
+        #endregion
+
+        #region WhenTheControlBoxStaysAway_WeAreOnOurOwnAfterTheFailsafeDuration()
+
+        /// <summary>
+        /// The control box does not come back: the failsafe limit applies for the
+        /// failsafe duration minimum, and nothing limits us after it (rule 922).
+        /// </summary>
+        [Test]
+        public async Task WhenTheControlBoxStaysAway_WeAreOnOurOwnAfterTheFailsafeDuration()
+        {
+
+            await BecomeLimited();
+            await LoseTheControlBox();
+
+            time.Advance(FailsafeDurationMinimum - TimeSpan.FromSeconds(1));
+
+            Assert.That(await system.Check(),                Is.Null,  "The failsafe duration minimum is not over yet.");
+            Assert.That(system.StateMachine.Limitation,      Is.EqualTo(PowerLimitationApplied.FailsafeLimit));
+
+            time.Advance(TimeSpan.FromSeconds(1));
+
+            Assert.That((await system.Check())?.Transition,  Is.EqualTo(10));
+
+            Assert.Multiple(() => {
+                Assert.That(system.StateMachine.State,       Is.EqualTo(PowerLimitationState.UnlimitedAutonomous));
+                Assert.That(system.StateMachine.Limitation,  Is.EqualTo(PowerLimitationApplied.None));
+                Assert.That(problems,                        Is.EqualTo(new[] { ConnectionEnded }));
             });
 
         }

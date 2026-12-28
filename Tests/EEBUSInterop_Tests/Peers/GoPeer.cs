@@ -59,8 +59,12 @@ namespace cloud.charging.open.protocols.EEBUS.Interop.tests
 
         private static readonly Lazy<DirectoryInfo>  buildDirectory  = new (() => Directory.CreateTempSubdirectory("eebus-go-peers-"));
 
-        private readonly Process       process;
-        private readonly List<String>  output  = [];
+        private readonly String        executable;
+        private readonly String[]      arguments;
+        private readonly List<String>  output         = [];
+
+        private          Process       process;
+        private          String[]      identityFiles  = [];
         private          Int32         waitedUntil;
 
         #endregion
@@ -100,14 +104,26 @@ namespace cloud.charging.open.protocols.EEBUS.Interop.tests
 
         #region (private) Constructor(s)
 
-        private GoPeer(String               Executable,
-                       UInt16               TCPPort,
-                       IEnumerable<String>  Arguments)
+        private GoPeer(String    Executable,
+                       UInt16    TCPPort,
+                       String[]  Arguments)
         {
 
-            this.TCPPort  = TCPPort;
+            this.executable  = Executable;
+            this.TCPPort     = TCPPort;
+            this.arguments   = Arguments;
+            this.process     = StartProcess(Arguments);
 
-            var startInfo = new ProcessStartInfo(Executable) {
+        }
+
+        #endregion
+
+        #region (private) StartProcess(Arguments) / Printed(Line)
+
+        private Process StartProcess(IEnumerable<String> Arguments)
+        {
+
+            var startInfo  = new ProcessStartInfo(executable) {
                                 RedirectStandardOutput  = true,
                                 RedirectStandardError   = true,
                                 UseShellExecute         = false,
@@ -117,14 +133,16 @@ namespace cloud.charging.open.protocols.EEBUS.Interop.tests
             foreach (var argument in Arguments)
                 startInfo.ArgumentList.Add(argument);
 
-            this.process  = new Process { StartInfo = startInfo };
+            var newProcess = new Process { StartInfo = startInfo };
 
-            process.OutputDataReceived += (_, e) => Printed(e.Data);
-            process.ErrorDataReceived  += (_, e) => Printed(e.Data);
+            newProcess.OutputDataReceived += (_, e) => Printed(e.Data);
+            newProcess.ErrorDataReceived  += (_, e) => Printed(e.Data);
 
-            process.Start();
-            process.BeginOutputReadLine();
-            process.BeginErrorReadLine();
+            newProcess.Start();
+            newProcess.BeginOutputReadLine();
+            newProcess.BeginErrorReadLine();
+
+            return newProcess;
 
         }
 
@@ -360,12 +378,13 @@ namespace cloud.charging.open.protocols.EEBUS.Interop.tests
         #endregion
 
 
-        #region DisposeAsync()
+        #region Kill() / Restart()
 
         /// <summary>
-        /// End the peer, whatever it is doing.
+        /// End the peer, whatever it is doing. It does not get to say goodbye:
+        /// for whoever is connected to it, this is a power failure.
         /// </summary>
-        public async ValueTask DisposeAsync()
+        public async Task Kill()
         {
 
             try
@@ -382,8 +401,74 @@ namespace cloud.charging.open.protocols.EEBUS.Interop.tests
                 // It ended by itself in between.
             }
 
-            TestContext.Out.WriteLine($"--- {Path.GetFileName(process.StartInfo.FileName)} ---");
+        }
+
+
+        /// <summary>
+        /// Start a peer again which was killed: on the same port and as the same
+        /// device, so with the certificate it had made for itself. Without it, it
+        /// would be a stranger nobody trusts.
+        ///
+        /// Its output goes on where it had ended.
+        /// </summary>
+        public void Restart()
+        {
+
+            if (!process.HasExited)
+                throw new InvalidOperationException("The Go peer is still running.");
+
+            if (identityFiles.Length == 0)
+            {
+
+                var path       = Path.Combine(buildDirectory.Value.FullName, SKI.ToString());
+
+                // The directory is readable for nobody else, and this key is of
+                // no use to anybody once the test is over.
+                identityFiles  = [ path + ".crt", path + ".key" ];
+
+                File.WriteAllText(identityFiles[0], PrintedPEM("CERTIFICATE"));
+                File.WriteAllText(identityFiles[1], PrintedPEM("EC PRIVATE KEY"));
+
+            }
+
+            process.Dispose();
+            process = StartProcess([ .. arguments, "-certpath", identityFiles[0], "-keypath", identityFiles[1] ]);
+
+        }
+
+
+        private String PrintedPEM(String Label)
+        {
+
+            var printed  = Output;
+            var end      = $"-----END {Label}-----";
+            var from     = printed.IndexOf($"-----BEGIN {Label}-----", StringComparison.Ordinal);
+            var to       = printed.IndexOf(end,                        StringComparison.Ordinal);
+
+            return from >= 0 && to > from
+                       ? printed[from..(to + end.Length)] + "\n"
+                       : throw new InvalidOperationException($"The Go peer did not print a {Label}.");
+
+        }
+
+        #endregion
+
+
+        #region DisposeAsync()
+
+        /// <summary>
+        /// End the peer, and show what it had to say.
+        /// </summary>
+        public async ValueTask DisposeAsync()
+        {
+
+            await Kill();
+
+            TestContext.Out.WriteLine($"--- {Path.GetFileName(executable)} ---");
             TestContext.Out.WriteLine(WithoutKeys(Output));
+
+            foreach (var identityFile in identityFiles)
+                File.Delete(identityFile);
 
             process.     Dispose();
             Certificate?.Dispose();
