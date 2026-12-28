@@ -130,6 +130,7 @@ Guiding principles:
 |---|---|---|
 | `libs/Styx` | Base library (Illias, CLI, …), Apache-2.0 | `Styx/Illias/` (helpers, `Time/Timestamp.cs`), `Styx/CLI/` |
 | `libs/MetrologicalCBOR.NET`, `libs/COSE.NET` | SI units, CBOR and COSE, Apache-2.0, net11.0; part of Styx until 2026-12-16 | nothing here uses them directly: Styx references the first, `WWCP_CoreData` the second |
+| `libs/TOTP.NET` | Time-based one-time passwords, Apache-2.0, net11.0; part of Hermod until 2026-12-28 | nothing here uses it directly: Hermod references it |
 | `libs/Hermod` | Networking stack, Apache-2.0, net11.0 | `Hermod/HTTP1/WebSocket/` (client + server), `Hermod/DNS/` (client + server, multicast capable, SRV/PTR/TXT), `Hermod/TLS/`, `Hermod/PKI/`, `Hermod/Logging/` |
 | `libs/ship-go` | SHIP 1.0.1 reference (Go, enbility) | `model/model.go` (SHIP messages), `ship/` (state machines `hs_init.go`, `hs_hello.go`, `hs_prot.go`, `hs_pin.go`, `hs_access.go`, timers in `ship/types.go`), `mdns/mdns.go` (TXT records), `cert/cert.go` (TLS/SKI), `hub/` (double connections, pairing), `ws/` (framing), `docs/SPEC_COMPLIANCE.md`, `ARCHITECTURE.md`, `examples/` |
 | `libs/spine-go` | SPINE 1.3.0 reference (Go, enbility) | `model/` (~26k lines of data model including `datagram.go`, `commandframe.go`, `commondatatypes.go`, `PRIMARYKEY_TAG_GUIDELINES.md`, `UPDATE_SYSTEM_GUIDE.md`), `spine/` (DeviceLocal/Remote, NodeManagement, subscription/binding/heartbeat managers, `send.go`), `spine/testdata/` + `integration_tests/testdata/` (golden JSON!) |
@@ -747,6 +748,15 @@ comment is.
   move with this. They followed the same night, once `upstream-drift.yml` was green again
   (run 52180825966, which also closed issue #3); from those pins on Styx and
   `WWCP_CoreData` do reference the two.
+* **2026-12-28 — TOTP.NET.** The same again one floor up: Hermod moved its TOTP core into a
+  repository of its own (`8f6fab38`) and expects it beside itself. The CI of WWCP_EEBUS, which
+  builds against the upstream heads, was red within two hours (run 52320399156), on a commit
+  which had changed a README. TOTP.NET is a submodule now, checked out by all three workflows
+  and moved by the drift run. The foundation pins did not move with this: `WWCP_CoreData` at
+  `37fa47e` still looks for `TOTPHTTPHeader` in Hermod's namespaces (CS0246 in
+  `WWCPWebSocketServer.cs`), so the adapter does not build against the new Hermod. One `using`
+  there is enough, tried against the heads of the day: 0 errors. Until WWCP_Core has it, the CI
+  of WWCP_EEBUS and the drift run stay red, and Hermod's pin stays before the move.
 * An `.editorconfig` modelled after the Hermod style.
 * **Acceptance:** the CI is green on both operating systems (the interoperability category
   excluded for now).

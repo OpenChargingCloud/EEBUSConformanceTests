@@ -30,6 +30,7 @@ developed alongside it — but it can be pointed at any EEBUS device or stack.
 | [`libs/WWCP_EEBUS`](https://github.com/OpenChargingCloud/WWCP_EEBUS) | **The stack under test**: SHIP, SPINE and use case implementation in C# |
 | [`libs/Styx`](https://github.com/Vanaheimr/Styx), [`libs/Hermod`](https://github.com/Vanaheimr/Hermod) | Foundations of the stack: helpers, networking (WebSockets, DNS, TLS) |
 | [`libs/MetrologicalCBOR.NET`](https://github.com/Vanaheimr/MetrologicalCBOR.NET), [`libs/COSE.NET`](https://github.com/Vanaheimr/COSE.NET) | Split out of Styx in December 2026: referenced by Styx and by WWCP_Core, not by the EEBUS stack itself |
+| [`libs/TOTP.NET`](https://github.com/Vanaheimr/TOTP.NET) | Split out of Hermod in December 2026: time-based one-time passwords, referenced by Hermod, not by the EEBUS stack itself |
 | [`libs/ship-go`](https://github.com/enbility/ship-go), [`libs/spine-go`](https://github.com/enbility/spine-go), [`libs/eebus-go`](https://github.com/enbility/eebus-go) | Go reference implementations — protocol reference and interoperability peers |
 | [`libs/devices`](https://github.com/enbility/devices) | Recorded discovery/use case responses of real devices (Elli, Kostal, Porsche, SMA, Vaillant, Viessmann, ...) |
 | [`libs/devices-app`](https://github.com/enbility/devices-app) | GUI tool for manual pairing against our server |
