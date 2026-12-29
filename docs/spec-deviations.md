@@ -522,3 +522,32 @@ the start, an answer is there before the question returns, and no cable can be p
     larger SKI, it was refused. Pinned by
     `SHIPWebSocketEndpointTests.ABrokenNetworkConnection_IsNoticedByBothSides` and
     `SHIPNodeTests.ALostTransport_MakesRoomForTheNextConnection`.
+
+Found on 2026-12-29 by letting the same `controlbox` limit what our charging station feeds into the
+grid (`ControlBoxProductionTests`). The first had been invisible because both of our sides had it
+wrong in the same way, and so had the conformance suite, which checked the rule we had made up.
+
+19. **The production limit had the wrong sign on the wire.** In LPP the limit itself is a negative
+    number or zero ([LPP-011]), because produced power is; the failsafe limit and the nominal maximum
+    are positive ([LPP-010]). This stack sent it as a positive number and refused every correct one:
+    no foreign energy guard could have limited our production, and none of our limits would have
+    been understood. Limits remain magnitudes everywhere in the API, and
+    `PowerLimitationProfile.ToWire`/`FromWire` are the one place which knows the sign. In the
+    conformance suite rule 035/1, the test tool and the step texts of LPP were corrected with it.
+    Pinned by `LPPTests.TheLimitIsNegativeOnTheWire_AndNothingElseIs` and
+    `LPPTests.ALimitWithTheSignOfConsumption_IsRefused`.
+    <br>**Not verified against the document:** `docs/specs` was not at hand. The evidence is
+    eebus-go, whose control box sends -100 W, and
+    [its issue 188](https://github.com/enbility/eebus-go/issues/188); the quotations of [LPP-010] and
+    [LPP-011] in [its pull request 394](https://github.com/enbility/eebus-go/pull/394); the
+    [EEBus add-on of openHAB](https://www.openhab.org/addons/integrations/eebus/); and the negative
+    APPL values of the official parameter sheet, which we had noticed and explained away. The exact
+    wording of rule 035/1 and of the test steps should be compared once the documents are back.
+20. **Two nominal maxima on one entity, and both use cases took the first.** On a device which is
+    limited in both directions, `LPPControllableSystem.ConsumptionNominalMax` read and overwrote the
+    value of LPC, and the energy guard of LPP asked for the maximum of consumption. Pinned by
+    `LPPTests.BothUseCasesCanRunOnOneDeviceAtOnce`.
+
+One more thing, not in this stack: the `controlbox` example sends its production limit only to a
+device which also supports LPC. `sendProductionLimit` asks `uclpc` for the available scenarios where
+it means `uclpp`. The test works around it by offering both, LPC first.

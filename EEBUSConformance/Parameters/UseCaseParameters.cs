@@ -38,13 +38,14 @@ namespace cloud.charging.open.protocols.EEBUS.Conformance
     /// recommended abstract test case into a mandatory one, and every field
     /// below carrying an official row number (A1, D2, E2, ...) is one of them.
     ///
-    /// The production sheet reads the same with the words swapped, and one
-    /// difference which looks larger than it is: its APPL values are negative,
-    /// because a physicist counts production as negative power. On the wire
-    /// nothing is negative - the limit is a
-    /// <c>signDependentAbsValueLimit</c> whose <c>limitDirection</c> already says
-    /// "produce" - so both use cases reduce to the same rule, "a magnitude below
-    /// zero is refused", and this class holds magnitudes for both.
+    /// The production sheet reads the same with the words swapped, and with one
+    /// real difference: its APPL values are negative, because produced power is
+    /// ([LPP-011]). They are negative on the wire as well, which this comment
+    /// denied until 2026-12-29. Only the limit is; FPAPL and the nominal maxima
+    /// are not. With the sign taken out both use cases reduce to the same rule,
+    /// "a magnitude below zero is refused", so this class holds magnitudes for
+    /// both, and <c>PowerLimitationProfile.ToWire</c> puts the sign back
+    /// where a limit is sent.
     /// </summary>
     public class PowerLimitationParameters
     {

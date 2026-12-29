@@ -215,7 +215,7 @@ namespace cloud.charging.open.protocols.EEBUS.Conformance
         /// with a write it should not have received. So the datagram is built by
         /// hand and handed to the device directly.
         /// </summary>
-        /// <param name="Value">The limit in watts.</param>
+        /// <param name="Value">The limit, as a magnitude in watts.</param>
         /// <param name="CancellationToken">An optional cancellation token.</param>
         public async Task<ResultDataType?> WriteLimitRegardless(Decimal            Value,
                                                                 CancellationToken  CancellationToken   = default)
@@ -237,7 +237,7 @@ namespace cloud.charging.open.protocols.EEBUS.Conformance
                                 new LoadControlLimitDataType {
                                     LimitId        = limitId,
                                     IsLimitActive  = true,
-                                    Value          = ScaledNumberType.FromValue(Value)
+                                    Value          = ScaledNumberType.FromValue(System.Profile.ToWire(Value))
                                 }
                             ]
                         });

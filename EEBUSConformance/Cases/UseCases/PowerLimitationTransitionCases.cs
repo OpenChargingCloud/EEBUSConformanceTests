@@ -89,7 +89,7 @@ namespace cloud.charging.open.protocols.EEBUS.Conformance
             await Context.Step(From is "CF_CS_Init" or "CF_CS_FS" or "CF_CS_UnlAuto" ? "3" : "1",
                                Accepted
                                    ? $"Send an EG {(Carries(Message) ? "activation" : "deactivation")} write command."
-                                   : "Send an EG APCL write command with a negative value.",
+                                   : SendLimitOfTheWrongSign,
                                $"The CS receives and {(Accepted ? "accepts" : "rejects")} the write command. " +
                                $"The CS changes its configuration to {Configuration(To)}.",
                                async step => {

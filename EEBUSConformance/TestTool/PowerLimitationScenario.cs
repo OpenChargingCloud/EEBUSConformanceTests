@@ -555,7 +555,7 @@ namespace cloud.charging.open.protocols.EEBUS.Conformance
             var entry       = new LoadControlLimitDataType { LimitId = limitId };
 
             if (Carries(Message, "value"))
-                entry.Value = ScaledNumberType.FromValue(Value ?? 0);
+                entry.Value = ScaledNumberType.FromValue(System.Profile.ToWire(Value ?? 0));
 
             if (Carries(Message, "activated"))
                 entry.IsLimitActive = true;

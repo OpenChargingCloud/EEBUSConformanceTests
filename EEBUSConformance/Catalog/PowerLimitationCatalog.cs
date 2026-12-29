@@ -33,9 +33,9 @@ namespace cloud.charging.open.protocols.EEBUS.Conformance
     /// apart, which is exactly the failure a conformance catalog cannot afford.
     ///
     /// What does differ is the wording, and the wording is what a report shows,
-    /// so every text below is a template over five tokens: the limit's
-    /// abbreviation, the failsafe limit's, the direction, the noun and the
-    /// nominal maximum's name.
+    /// so every text below is a template over six tokens: the limit's
+    /// abbreviation, the failsafe limit's, the direction, the noun, the nominal
+    /// maximum's name, and the side of zero on which a limit is refused.
     /// </summary>
     public static class PowerLimitationCatalog
     {
@@ -52,32 +52,35 @@ namespace cloud.charging.open.protocols.EEBUS.Conformance
         /// <param name="Failsafe">What the failsafe limit is called: "FCAPL" or "FPAPL".</param>
         /// <param name="Noun">"consumption" or "production".</param>
         /// <param name="Verb">"consume" or "produce".</param>
+        /// <param name="WrongSide">On which side of zero a limit is refused: "below", or "above" as produced power is negative.</param>
         private sealed record Flavour(String  Abbreviation,
                                       String  Source,
                                       String  Limit,
                                       String  Failsafe,
                                       String  Noun,
-                                      String  Verb)
+                                      String  Verb,
+                                      String  WrongSide)
         {
 
             /// <summary>
-            /// A text with the five tokens filled in.
+            /// A text with the six tokens filled in.
             /// </summary>
-            /// <param name="Template">A text using {L}, {F}, {noun} and {verb}.</param>
+            /// <param name="Template">A text using {L}, {F}, {noun}, {verb} and {wrongside}.</param>
             public String Say(String Template)
 
                 => Template.Replace("{L}",     Limit).
                             Replace("{F}",     Failsafe).
                             Replace("{noun}",  Noun).
-                            Replace("{verb}",  Verb);
+                            Replace("{verb}",  Verb).
+                            Replace("{wrongside}", WrongSide);
 
         }
 
         private static readonly Flavour consumption
-            = new ("LPC", UseCaseSources.LPC, "APCL", "FCAPL", "consumption", "consume");
+            = new ("LPC", UseCaseSources.LPC, "APCL", "FCAPL", "consumption", "consume", "below");
 
         private static readonly Flavour production
-            = new ("LPP", UseCaseSources.LPP, "APPL", "FPAPL", "production",  "produce");
+            = new ("LPP", UseCaseSources.LPP, "APPL", "FPAPL", "production",  "produce", "above");
 
         #endregion
 
@@ -228,7 +231,7 @@ namespace cloud.charging.open.protocols.EEBUS.Conformance
             #region Evaluating a limit
 
             yield return Rule("035",    "2.2",            "On receiving the {L} the controllable system evaluates whether it is able to apply it.");
-            yield return Rule("035/1",  "2.2",            "An {L} below zero is rejected.");
+            yield return Rule("035/1",  "2.2",            "An {L} {wrongside} zero is rejected.");
             yield return Rule("035/2",  "2.2",            "A controllable system on an energy manager applies the {L} unless one of the listed conditions requires rejecting it.");
             yield return Rule("035/3",  "2.2",            "A controllable system which is not an energy manager applies the {L} unless one of the listed conditions requires rejecting it.");
             yield return Rule("035/4",  "2.2",            "An {L} may exceed what the device can {verb}; a limit too large to store may be altered to the largest storable value.");

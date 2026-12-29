@@ -1,0 +1,276 @@
+/*
+ * Copyright (c) 2014-2026 GraphDefined GmbH <achim.friedland@graphdefined.com>
+ * This file is part of EEBUSConformanceTests <https://github.com/OpenChargingCloud/EEBUSConformanceTests>
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#region Usings
+
+using System.Security.Cryptography.X509Certificates;
+
+using Microsoft.Extensions.Time.Testing;
+
+using NUnit.Framework;
+
+using org.GraphDefined.Vanaheimr.Hermod;
+
+using cloud.charging.open.protocols.EEBUS.Conformance.tests;
+using cloud.charging.open.protocols.EEBUS.SHIP;
+using cloud.charging.open.protocols.EEBUS.SPINE;
+using cloud.charging.open.protocols.EEBUS.SPINE.Model;
+using cloud.charging.open.protocols.EEBUS.UseCases;
+using cloud.charging.open.protocols.EEBUS.UseCases.LimitationOfPower;
+
+#endregion
+
+namespace cloud.charging.open.protocols.EEBUS.Interop.tests
+{
+
+    /// <summary>
+    /// Our charging station and the control box of eebus-go, connected.
+    ///
+    /// The control box is the energy guard of "Limitation of Power Consumption"
+    /// and of "Limitation of Power Production". Every layer is real and foreign
+    /// to us: the certificate, TLS, the WebSocket, the SHIP handshake, the
+    /// discovery, the heartbeat and the limits.
+    ///
+    /// The control box is not told where we are, and does not find us: we
+    /// connect to it directly, so that no test depends on mDNS working in
+    /// whatever container it runs in.
+    ///
+    /// The control box and everything up to SHIP live in real time. Only the
+    /// clock of our own SPINE device is ours to move: whether it falls back after
+    /// two minutes of silence, and lets go after two hours, is a question about
+    /// that clock and no other.
+    /// </summary>
+    [Category("Interop")]
+    [FixtureLifeCycle(LifeCycle.InstancePerTestCase)]
+    public abstract class AControlBoxTests
+    {
+
+        #region Data
+
+        /// <summary>
+        /// What the control box sends, five seconds after it has found a
+        /// controllable system: 100 watts, in either direction. See
+        /// examples/controlbox/main.go of eebus-go.
+        /// </summary>
+        protected const           Decimal   Limit          = 100;
+        protected static readonly TimeSpan  LimitDuration  = new (1, 2, 3);
+
+        /// <summary>
+        /// How long our charging station keeps to its failsafe limits when nobody
+        /// controls it.
+        /// </summary>
+        protected static readonly TimeSpan  FailsafeDurationMinimum  = TimeSpan.FromHours(2);
+
+        /// <summary>
+        /// How long the control box or our own stack may take for an answer. The
+        /// response timeout of the stack is no help here: it is measured with the
+        /// clock which only moves when a test moves it.
+        /// </summary>
+        protected static readonly TimeSpan  Patience         = TimeSpan.FromSeconds(30);
+
+        protected const           String    ConnectionEnded  = "the connection ended";
+
+        protected FakeTimeProvider          time         = null!;
+        protected SPINELocalDevice          device       = null!;
+        protected GoPeer?                   controlBox;
+
+        private   X509Certificate2          certificate  = null!;
+        private   SHIPNode                  node         = null!;
+        private   SHIPWebSocketEndpoint     endpoint     = null!;
+        private   SPINEOverSHIP             spine        = null!;
+
+        private TaskCompletionSource<(SPINERemoteDevice Device, SPINEResponse Response)>  discovered  = null!;
+
+        private TaskCompletionSource        disconnected = null!;
+
+        protected readonly List<String>     problems     = [];
+
+        #endregion
+
+        #region (protected abstract) AddControllableSystems(Entity) / ControllableSystems
+
+        /// <summary>
+        /// Make the charging station controllable, before anybody is connected.
+        /// </summary>
+        /// <param name="Entity">The entity of the charging station.</param>
+        protected abstract Task AddControllableSystems(SPINELocalEntity Entity);
+
+        /// <summary>
+        /// What was added.
+        /// </summary>
+        protected abstract IEnumerable<APowerLimitationControllableSystem> ControllableSystems { get; }
+
+        #endregion
+
+        #region SetUp / TearDown
+
+        [SetUp]
+        public async Task SetUp()
+        {
+
+            GoToolchain.Require();
+            TestEnvironment.RequireSubmodule(TestEnvironment.EEBUSGo);
+
+            problems.Clear();
+
+            time         = new FakeTimeProvider(DateTimeOffset.UtcNow);
+            certificate  = SHIPCertificates.GenerateCertificate("EVSE-Interop");
+
+            Assert.That(SHIPCertificates.TryGetSKI(certificate, out var ourSKI, out var error), Is.True, error);
+
+            controlBox   = await GoPeer.Start(
+                                     TestEnvironment.EEBUSGo,
+                                     "./examples/controlbox",
+                                     tcpPort => [ "-port",      tcpPort.ToString(),
+                                                  "-remoteski", ourSKI. ToString() ]
+                                 );
+
+            node         = new SHIPNode(ourSKI, SHIP_Id.Parse("EVSE-Interop"), new InMemoryTrustStore([ controlBox.SKI ]));
+            endpoint     = new SHIPWebSocketEndpoint(node, certificate, IPPort.Parse(0));
+            device       = new SPINELocalDevice("d:_i:19667_EVSE-Interop", DeviceTypeType.ChargingStation, TimeProvider: time);
+            spine        = new SPINEOverSHIP(node, device);
+            discovered   = new (TaskCreationOptions.RunContinuationsAsynchronously);
+            disconnected = new (TaskCreationOptions.RunContinuationsAsynchronously);
+
+            spine.OnDiscovered    += (_, remoteDevice, response)  => discovered.TrySetResult((remoteDevice, response));
+            spine.OnError         += (_, _, exception)            => Problem($"exception: {exception}");
+            spine.OnDisconnected  += (_, _)                       => { Problem(ConnectionEnded); disconnected.TrySetResult(); };
+
+            // Whatever the reference implementation says and we do not accept is
+            // a finding, even where the test gets what it wants in the end.
+            device.Events.Subscribe<SPINEDatagramRefused>(refused => Problem($"{refused} - {refused.Datagram.Payload?.Cmd?.FirstOrDefault()?.DataFunction}"));
+
+            await AddControllableSystems(device.AddEntity(EntityTypeType.EVSE));
+
+        }
+
+        [TearDown]
+        public async Task TearDown()
+        {
+
+            foreach (var system in ControllableSystems)
+                system.Heartbeat.Dispose();
+
+            if (endpoint is not null)
+                await endpoint.ShutdownAsync();
+
+            if (spine is not null)
+                await spine.DisposeAsync();
+
+            if (controlBox is not null)
+                await controlBox.DisposeAsync();
+
+            certificate?.Dispose();
+
+        }
+
+        #endregion
+
+        #region (protected) Problem(Text) / ConnectAndDiscover() / WatchTheHeartbeat(EnergyGuard) / LoseTheConnection()
+
+        protected void Problem(String Text)
+        {
+            lock (problems)
+            {
+                problems.Add(Text);
+            }
+        }
+
+
+        /// <summary>
+        /// Connect to the control box and return the entity of its energy guard.
+        /// </summary>
+        protected async Task<SPINERemoteEntity> ConnectAndDiscover()
+        {
+
+            SHIPConnection? connection  = null;
+
+            // It has printed its certificate, but may not be listening yet.
+            for (var attempt = 0; connection is null && attempt < 50; attempt++)
+            {
+
+                connection = await endpoint.ConnectToAsync("127.0.0.1", IPPort.Parse(controlBox!.TCPPort));
+
+                if (connection is null)
+                    await Task.Delay(200);
+
+            }
+
+            Assert.That(connection, Is.Not.Null, "The control box does not accept connections.");
+
+            var finished = await Task.WhenAny(discovered.Task, Task.Delay(Patience));
+
+            Assert.That(finished,
+                        Is.SameAs(discovered.Task),
+                        $"The control box was not discovered; SHIP is in state '{connection!.State}' ({connection.Error}).");
+
+            var (remoteDevice, response) = await discovered.Task;
+
+            Assert.That(response.IsError, Is.False, response.ToString());
+
+            var energyGuard = remoteDevice.Entities.FirstOrDefault(entity => entity.EntityType == EntityTypeType.GridGuard);
+
+            Assert.That(energyGuard, Is.Not.Null,
+                        "The control box has no grid guard: " + String.Join(", ", remoteDevice.Entities));
+
+            return energyGuard!;
+
+        }
+
+
+        /// <summary>
+        /// What a controllable system does first: subscribe to the heartbeat of
+        /// the energy guard and read the current one, as the next may be a
+        /// minute away.
+        /// </summary>
+        protected async Task WatchTheHeartbeat(SPINERemoteEntity EnergyGuard)
+        {
+
+            var diagnosis     = new UseCaseFeature(FeatureTypeType.DeviceDiagnosis, ControllableSystems.First().Entity, EnergyGuard);
+            var subscription  = await diagnosis.Subscribe().WaitAsync(Patience);
+
+            Assert.That(subscription.IsError, Is.False, subscription.ToString());
+
+            var heartbeat     = await diagnosis.RequestData(PowerLimitation.HeartbeatData).WaitAsync(Patience);
+
+            Assert.That(heartbeat.IsError, Is.False, heartbeat.ToString());
+
+            foreach (var system in ControllableSystems)
+                Assert.That(system.StateMachine.LastHeartbeat.HasValue, Is.True, "The heartbeat of the control box did not arrive.");
+
+        }
+
+
+        /// <summary>
+        /// The control box loses its power, and everything we know about it is to
+        /// be discovered again.
+        /// </summary>
+        protected async Task LoseTheConnection()
+        {
+
+            await controlBox!.Kill();
+            await disconnected.Task.WaitAsync(Patience);
+
+            discovered = new (TaskCreationOptions.RunContinuationsAsynchronously);
+
+        }
+
+        #endregion
+
+    }
+
+}

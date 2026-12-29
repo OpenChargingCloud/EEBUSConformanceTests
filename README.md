@@ -67,8 +67,8 @@ toolchain (>= 1.25 — ship-go, spine-go and eebus-go require it; an older one, 
 downloads what it needs); without one they report *inconclusive* instead of failing.
 
 So far there is one peer: the `controlbox` example of eebus-go, which limits our charging station
-by LPC over real TLS and SHIP - and is switched off, to see the station fall back to its failsafe
-limit. The other peers are listed in [WORKPLAN.md](WORKPLAN.md), WP12.
+by LPC and what it feeds into the grid by LPP, over real TLS and SHIP - and is switched off, to see
+the station fall back to its failsafe limits. The other peers are listed in [WORKPLAN.md](WORKPLAN.md), WP12.
 
 Run them on **Linux, or inside WSL on Windows**, so that both peers share one network stack:
 

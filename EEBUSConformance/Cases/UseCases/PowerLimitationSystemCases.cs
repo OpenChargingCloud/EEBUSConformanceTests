@@ -192,7 +192,8 @@ namespace cloud.charging.open.protocols.EEBUS.Conformance
     #region ATC_*_COM_PT_CSConnection_003
 
     /// <summary>
-    /// Neither the limit nor the failsafe limit is ever below zero
+    /// Neither the limit nor the failsafe limit ever has the wrong sign: below
+    /// zero, or for the production limit - and only for that - above it
     /// ([*-TS-005], [*-TS-018], [*-TS-038]).
     /// </summary>
     public abstract class CSConnection_003(String UseCase) : APowerLimitationCase(UseCase, "COM_PT_CSConnection_003")
@@ -210,7 +211,7 @@ namespace cloud.charging.open.protocols.EEBUS.Conformance
                                async _ => await scenario.Heartbeat(CancellationToken));
 
             await Context.Step("3",
-                               "Send an EG APCL write command with a negative value.",
+                               SendLimitOfTheWrongSign,
                                "The CS receives and rejects the write command. The CS changes its configuration to CF_CS_UnlCntrl.",
                                async step => {
 
@@ -218,7 +219,7 @@ namespace cloud.charging.open.protocols.EEBUS.Conformance
                                                                           scenario.Sheet.Limit(6), CancellationToken: CancellationToken);
 
                                    step.Require(refused is not null,
-                                                "a limit below zero was accepted");
+                                                LimitOfTheWrongSignAccepted);
 
                                    step.Require(scenario.State == PowerLimitationState.UnlimitedControlled,
                                                 $"the controllable system is in {scenario.State} rather than UnlimitedControlled");
@@ -960,7 +961,7 @@ namespace cloud.charging.open.protocols.EEBUS.Conformance
                                });
 
             await Context.Step("2",
-                               "Send an EG APCL write command with a negative value.",
+                               SendLimitOfTheWrongSign,
                                $"The CS receives and rejects the write command and stays in {From}.",
                                async step => {
 
@@ -970,7 +971,7 @@ namespace cloud.charging.open.protocols.EEBUS.Conformance
                                    step.Observe($"the write was {Outcome(refused)}, and the controllable system is in {scenario.State}");
 
                                    step.Require(refused is not null,
-                                                "a limit below zero was accepted");
+                                                LimitOfTheWrongSignAccepted);
 
                                    step.Require(scenario.State == Stays,
                                                 $"the controllable system left {Stays} for {scenario.State} on a limit it rejected");

@@ -52,6 +52,23 @@ namespace cloud.charging.open.protocols.EEBUS.Conformance
         protected String  Limitation
             => UseCase;
 
+        /// <summary>
+        /// The step which sends a limit of the wrong sign, and it is not the same
+        /// one: a consumption limit is never below zero, a production limit never
+        /// above it. The wording for production follows from [LPP-011]; it was not
+        /// compared with the document, see finding 19 in docs/spec-deviations.md.
+        /// </summary>
+        protected String  SendLimitOfTheWrongSign
+            => UseCase == "LPP"
+                   ? "Send an EG APPL write command with a positive value."
+                   : "Send an EG APCL write command with a negative value.";
+
+        /// <summary>What went wrong when it was accepted.</summary>
+        protected String  LimitOfTheWrongSignAccepted
+            => UseCase == "LPP"
+                   ? "a production limit above zero was accepted"
+                   : "a limit below zero was accepted";
+
         /// <summary>Whether the device under test is the controllable system.</summary>
         protected Boolean DUTIsSystem
             => TestCase.Actor == "CS";
