@@ -36,8 +36,9 @@ namespace cloud.charging.open.protocols.EEBUS.Interop.tests
     /// grid operator's control box is the energy guard of "Limitation of Power
     /// Consumption", and the device behind it has to do what it says.
     /// </summary>
-    [TestFixture]
-    public class ControlBoxTests : AControlBoxTests
+    [TestFixture(Enbility)]
+    [TestFixture(EVCC)]
+    public class ControlBoxTests(String Implementation) : AControlBoxTests(Implementation)
     {
 
         #region Data
@@ -190,8 +191,8 @@ namespace cloud.charging.open.protocols.EEBUS.Interop.tests
 
         /// <summary>
         /// A limit the device cannot apply is refused (section 2.2), and the
-        /// control box gets to know it - with a reason, which it prints without
-        /// checking whether there is one.
+        /// control box gets to know it - with a reason, which the one of enbility
+        /// prints without checking whether there is one.
         /// </summary>
         [Test]
         public async Task ALimitWeCannotApply_IsRefusedInAWayTheControlBoxUnderstands()
@@ -206,7 +207,8 @@ namespace cloud.charging.open.protocols.EEBUS.Interop.tests
             var line = await controlBox!.WaitFor("Consumption limit ");
 
             Assert.Multiple(() => {
-                Assert.That(line,                              Does.StartWith("Consumption limit rejected. Code"));
+                Assert.That(line,                              Does.StartWith("Consumption limit rejected").
+                                                                    And.Contain("cannot apply the limit"));
                 Assert.That(system.ConsumptionLimit.IsActive,  Is.False);
                 Assert.That(system.StateMachine.State,         Is.Not.EqualTo(PowerLimitationState.Limited));
             });

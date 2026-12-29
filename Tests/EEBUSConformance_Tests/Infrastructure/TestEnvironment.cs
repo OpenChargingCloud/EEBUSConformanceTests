@@ -77,6 +77,14 @@ namespace cloud.charging.open.protocols.EEBUS.Conformance.tests
             => Subdirectory("libs", "eebus-go");
 
         /// <summary>
+        /// The fork of it which evcc maintains and means to be its successor (git
+        /// submodule "evcc-io/eebus-go"). It brings its own forks of ship-go and
+        /// spine-go as Go modules.
+        /// </summary>
+        public static DirectoryInfo  EVCCEEBUSGo
+            => Subdirectory("libs", "evcc-eebus-go");
+
+        /// <summary>
         /// Golden SPINE datagrams of the Go reference implementation, used as
         /// serialisation fixtures.
         /// </summary>

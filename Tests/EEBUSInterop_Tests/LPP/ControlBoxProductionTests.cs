@@ -40,16 +40,19 @@ namespace cloud.charging.open.protocols.EEBUS.Interop.tests
     /// controllable system of both use cases on one entity, with one load control
     /// feature between them, and the control box writes both limits.
     ///
-    /// The control box needs it to be both. Before it sends a production limit
-    /// it asks its *consumption* use case whether there is anybody to send it to
-    /// (sendProductionLimit in examples/controlbox/main.go), so a device which
-    /// only produces never gets one. Its two use cases also learn about a partner
+    /// The control box of enbility needs it to be both. Before it sends a
+    /// production limit it asks its *consumption* use case whether there is
+    /// anybody to send it to (sendProductionLimit in examples/controlbox/main.go),
+    /// so a device which only produces never gets one; see
+    /// ControlBoxOnlyProductionTests for the fork, which corrected that. Its two
+    /// use cases also learn about a partner
     /// at the same time, in two goroutines. Therefore our charging station offers
     /// LPP only once the control box has recognised it for LPC: in the other
     /// order the production limit would sometimes not come.
     /// </summary>
-    [TestFixture]
-    public class ControlBoxProductionTests : AControlBoxTests
+    [TestFixture(Enbility)]
+    [TestFixture(EVCC)]
+    public class ControlBoxProductionTests(String Implementation) : AControlBoxTests(Implementation)
     {
 
         #region Data
@@ -208,7 +211,8 @@ namespace cloud.charging.open.protocols.EEBUS.Interop.tests
 
             Assert.Multiple(() => {
 
-                Assert.That(line,                                   Does.StartWith("Production limit rejected. Code"));
+                Assert.That(line,                                   Does.StartWith("Production limit rejected").
+                                                                         And.Contain("cannot apply the limit"));
                 Assert.That(asked,                                  Is.EqualTo(new[] { Limit }));
 
                 Assert.That(production. ConsumptionLimit.IsActive,  Is.False);

@@ -32,6 +32,7 @@ developed alongside it — but it can be pointed at any EEBUS device or stack.
 | [`libs/MetrologicalCBOR.NET`](https://github.com/Vanaheimr/MetrologicalCBOR.NET), [`libs/COSE.NET`](https://github.com/Vanaheimr/COSE.NET) | Split out of Styx in December 2026: referenced by Styx and by WWCP_Core, not by the EEBUS stack itself |
 | [`libs/TOTP.NET`](https://github.com/Vanaheimr/TOTP.NET) | Split out of Hermod in December 2026: time-based one-time passwords, referenced by Hermod, not by the EEBUS stack itself |
 | [`libs/ship-go`](https://github.com/enbility/ship-go), [`libs/spine-go`](https://github.com/enbility/spine-go), [`libs/eebus-go`](https://github.com/enbility/eebus-go) | Go reference implementations — protocol reference and interoperability peers |
+| [`libs/evcc-eebus-go`](https://github.com/evcc-io/eebus-go) | The fork of eebus-go which evcc maintains and means to be its successor — a second interoperability peer |
 | [`libs/devices`](https://github.com/enbility/devices) | Recorded discovery/use case responses of real devices (Elli, Kostal, Porsche, SMA, Vaillant, Viessmann, ...) |
 | [`libs/devices-app`](https://github.com/enbility/devices-app) | GUI tool for manual pairing against our server |
 
@@ -66,9 +67,10 @@ These start the Go reference implementations as external peers and therefore nee
 toolchain (>= 1.25 — ship-go, spine-go and eebus-go require it; an older one, from 1.21 on,
 downloads what it needs); without one they report *inconclusive* instead of failing.
 
-So far there is one peer: the `controlbox` example of eebus-go, which limits our charging station
-by LPC and what it feeds into the grid by LPP, over real TLS and SHIP - and is switched off, to see
-the station fall back to its failsafe limits. The other peers are listed in [WORKPLAN.md](WORKPLAN.md), WP12.
+So far there is one kind of peer, the `controlbox` example, in two versions: the one of eebus-go and
+the one of evcc's fork. It limits our charging station by LPC and what it feeds into the grid by LPP,
+over real TLS and SHIP - and is switched off, to see the station fall back to its failsafe limits.
+The other peers are listed in [WORKPLAN.md](WORKPLAN.md), WP12.
 
 Run them on **Linux, or inside WSL on Windows**, so that both peers share one network stack:
 

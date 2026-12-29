@@ -217,9 +217,11 @@ namespace cloud.charging.open.protocols.EEBUS.Interop.tests
                                                 String         Package)
         {
 
+            // The module is part of the name: a fork has the same examples as the
+            // original, and one would overwrite the other.
             var executable  = Path.Combine(
                                   buildDirectory.Value.FullName,
-                                  Path.GetFileName(Package) + (OperatingSystem.IsWindows() ? ".exe" : "")
+                                  $"{Module.Name}-{Path.GetFileName(Package)}{(OperatingSystem.IsWindows() ? ".exe" : "")}"
                               );
 
             var startInfo   = new ProcessStartInfo("go") {

@@ -59,11 +59,13 @@ namespace cloud.charging.open.protocols.EEBUS.Conformance.tests
             var shipGo   = TestEnvironment.RequireSubmodule(TestEnvironment.ShipGo);
             var spineGo  = TestEnvironment.RequireSubmodule(TestEnvironment.SpineGo);
             var eebusGo  = TestEnvironment.RequireSubmodule(TestEnvironment.EEBUSGo);
+            var evccGo   = TestEnvironment.RequireSubmodule(TestEnvironment.EVCCEEBUSGo);
 
             Assert.Multiple(() => {
                 Assert.That(shipGo. Exists,  Is.True);
                 Assert.That(spineGo.Exists,  Is.True);
                 Assert.That(eebusGo.Exists,  Is.True);
+                Assert.That(evccGo. Exists,  Is.True);
             });
 
         }

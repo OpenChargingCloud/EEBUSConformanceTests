@@ -64,9 +64,10 @@ namespace cloud.charging.open.protocols.EEBUS.Interop.tests
             GoToolchain.Require();
 
             Assert.Multiple(() => {
-                Assert.That(File.Exists(Path.Combine(TestEnvironment.ShipGo. FullName, "go.mod")),  Is.True);
-                Assert.That(File.Exists(Path.Combine(TestEnvironment.SpineGo.FullName, "go.mod")),  Is.True);
-                Assert.That(File.Exists(Path.Combine(TestEnvironment.EEBUSGo.FullName, "go.mod")),  Is.True);
+                Assert.That(File.Exists(Path.Combine(TestEnvironment.ShipGo.     FullName, "go.mod")),  Is.True);
+                Assert.That(File.Exists(Path.Combine(TestEnvironment.SpineGo.    FullName, "go.mod")),  Is.True);
+                Assert.That(File.Exists(Path.Combine(TestEnvironment.EEBUSGo.    FullName, "go.mod")),  Is.True);
+                Assert.That(File.Exists(Path.Combine(TestEnvironment.EVCCEEBUSGo.FullName, "go.mod")),  Is.True);
             });
 
         }

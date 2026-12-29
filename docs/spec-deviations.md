@@ -550,4 +550,7 @@ wrong in the same way, and so had the conformance suite, which checked the rule 
 
 One more thing, not in this stack: the `controlbox` example sends its production limit only to a
 device which also supports LPC. `sendProductionLimit` asks `uclpc` for the available scenarios where
-it means `uclpp`. The test works around it by offering both, LPC first.
+it means `uclpp`. The test works around it by offering both, LPC first. This was known:
+[enbility #336](https://github.com/enbility/eebus-go/issues/336) was closed there as not planned and
+corrected in the [fork of evcc](https://github.com/evcc-io/eebus-go/issues/90), whose control box limits
+a device which only knows LPP (`ControlBoxOnlyProductionTests`).

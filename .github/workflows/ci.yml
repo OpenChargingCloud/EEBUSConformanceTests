@@ -89,7 +89,7 @@ jobs:
             libs/Styx libs/Hermod libs/WWCP_EEBUS \
             libs/WWCP_Core libs/WWCP_POI \
             libs/MetrologicalCBOR.NET libs/COSE.NET libs/TOTP.NET \
-            libs/ship-go libs/spine-go libs/eebus-go
+            libs/ship-go libs/spine-go libs/eebus-go libs/evcc-eebus-go
 
       - name: Checkout device recordings (Linux only)
         if: runner.os == 'Linux'
@@ -185,7 +185,7 @@ jobs:
             libs/Styx libs/Hermod libs/WWCP_EEBUS \
             libs/WWCP_Core libs/WWCP_POI \
             libs/MetrologicalCBOR.NET libs/COSE.NET libs/TOTP.NET \
-            libs/ship-go libs/spine-go libs/eebus-go libs/devices
+            libs/ship-go libs/spine-go libs/eebus-go libs/evcc-eebus-go libs/devices
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
@@ -202,11 +202,12 @@ jobs:
             libs/ship-go/go.sum
             libs/spine-go/go.sum
             libs/eebus-go/go.sum
+            libs/evcc-eebus-go/go.sum
 
       - name: Build the Go reference implementations
         shell: bash
         run: |
-          for module in ship-go spine-go eebus-go; do
+          for module in ship-go spine-go eebus-go evcc-eebus-go; do
             echo "::group::building $module"
             (cd "libs/$module" && go build ./...)
             echo "::endgroup::"

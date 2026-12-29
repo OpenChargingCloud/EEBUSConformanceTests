@@ -38,3 +38,6 @@
 [submodule "libs/TOTP.NET"]
 	path = libs/TOTP.NET
 	url = https://github.com/Vanaheimr/TOTP.NET.git
+[submodule "libs/evcc-eebus-go"]
+	path = libs/evcc-eebus-go
+	url = https://github.com/evcc-io/eebus-go.git

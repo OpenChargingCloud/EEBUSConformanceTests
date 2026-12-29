@@ -85,7 +85,7 @@ jobs:
             libs/Styx libs/Hermod libs/WWCP_EEBUS \
             libs/WWCP_Core libs/WWCP_POI \
             libs/MetrologicalCBOR.NET libs/COSE.NET libs/TOTP.NET \
-            libs/ship-go libs/spine-go libs/eebus-go
+            libs/ship-go libs/spine-go libs/eebus-go libs/evcc-eebus-go
 
       - name: Checkout device recordings (Linux only)
         if: runner.os == 'Linux'
@@ -197,7 +197,7 @@ jobs:
             libs/Styx libs/Hermod libs/WWCP_EEBUS \
             libs/WWCP_Core libs/WWCP_POI \
             libs/MetrologicalCBOR.NET libs/COSE.NET libs/TOTP.NET \
-            libs/ship-go libs/spine-go libs/eebus-go libs/devices
+            libs/ship-go libs/spine-go libs/eebus-go libs/evcc-eebus-go libs/devices
 
       # Only the Go modules move here — the .NET side stays pinned on purpose, so that a
       # red run in this job means "the reference implementations changed" and nothing else.
@@ -207,8 +207,9 @@ jobs:
       # Note what the remote actually answers here: enbility's default branch is "dev",
       # not "master" — the pins in .gitmodules point into it. So this job tracks their
       # integration branch, which is earlier than a release and exactly where a protocol
-      # change shows up first. Reading the default branch from the remote rather than
-      # hardcoding it is what makes that correct without anyone having to know it.
+      # change shows up first. evcc's fork calls its own "rollup". Reading the default
+      # branch from the remote rather than hardcoding it is what makes that correct
+      # without anyone having to know it.
       - name: Move the Go submodules to their upstream default branch
         shell: bash
         run: |
@@ -219,7 +220,7 @@ jobs:
             echo "|---|---|---|---|"
           } >> "$GITHUB_STEP_SUMMARY"
 
-          for module in ship-go spine-go eebus-go; do
+          for module in ship-go spine-go eebus-go evcc-eebus-go; do
           (
             cd "libs/$module"
             pinned=$(git rev-parse --short HEAD)
@@ -262,7 +263,7 @@ jobs:
       - name: Build the Go reference implementations
         shell: bash
         run: |
-          for module in ship-go spine-go eebus-go; do
+          for module in ship-go spine-go eebus-go evcc-eebus-go; do
             echo "::group::building $module"
             (cd "libs/$module" && go build ./...)
             echo "::endgroup::"
@@ -298,8 +299,9 @@ jobs:
         run: dotnet test EEBUSConformanceTests.sln --no-build --configuration Release --filter "TestCategory!=Interop" --logger "console;verbosity=normal" --logger "trx;LogFilePrefix=go-drift-conformance" --results-directory artifacts
 
       # This is the job that earns the workflow its keep. The interoperability suite talks
-      # SHIP and SPINE to eebus-go's controlbox over loopback (since 2026-12-28; before that
-      # it only looked for the toolchain and the go.mod files), so a protocol change on
+      # SHIP and SPINE to eebus-go's controlbox, and to that of evcc's fork, over loopback
+      # (since 2026-12-28; before that it only looked for the toolchain and the go.mod
+      # files), so a protocol change on
       # their side — a renamed message field, a stricter handshake, a new required
       # extension — shows up here as a failed exchange the night it is committed, which is
       # the only moment when the upstream commit that caused it is still obvious.
@@ -406,7 +408,7 @@ jobs:
             for job in $red; do
               case "$job" in
                 dotnet-stack)  printf -- '- `dotnet-stack` — WWCP_EEBUS / Hermod / Styx\n' ;;
-                go-references) printf -- '- `go-references` — ship-go / spine-go / eebus-go\n' ;;
+                go-references) printf -- '- `go-references` — ship-go / spine-go / eebus-go / evcc-eebus-go\n' ;;
               esac
             done
             printf '\n| | |\n|---|---|\n'

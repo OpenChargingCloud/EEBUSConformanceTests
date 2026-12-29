@@ -40,6 +40,10 @@ namespace cloud.charging.open.protocols.EEBUS.Interop.tests
     /// <summary>
     /// Our charging station and the control box of eebus-go, connected.
     ///
+    /// There are two of them: the one of enbility, which is what is in the field,
+    /// and the one of the fork evcc maintains and means to be its successor. The
+    /// examples are nearly the same, the stacks below them are drifting apart.
+    ///
     /// The control box is the energy guard of "Limitation of Power Consumption"
     /// and of "Limitation of Power Production". Every layer is real and foreign
     /// to us: the certificate, TLS, the WebSocket, the SHIP handshake, the
@@ -56,7 +60,7 @@ namespace cloud.charging.open.protocols.EEBUS.Interop.tests
     /// </summary>
     [Category("Interop")]
     [FixtureLifeCycle(LifeCycle.InstancePerTestCase)]
-    public abstract class AControlBoxTests
+    public abstract class AControlBoxTests(String Implementation)
     {
 
         #region Data
@@ -83,6 +87,12 @@ namespace cloud.charging.open.protocols.EEBUS.Interop.tests
         protected static readonly TimeSpan  Patience         = TimeSpan.FromSeconds(30);
 
         protected const           String    ConnectionEnded  = "the connection ended";
+
+        /// <summary>
+        /// The two control boxes, by their submodule below "libs".
+        /// </summary>
+        protected const           String    Enbility         = "eebus-go";
+        protected const           String    EVCC             = "evcc-eebus-go";
 
         protected FakeTimeProvider          time         = null!;
         protected SPINELocalDevice          device       = null!;
@@ -123,7 +133,14 @@ namespace cloud.charging.open.protocols.EEBUS.Interop.tests
         {
 
             GoToolchain.Require();
-            TestEnvironment.RequireSubmodule(TestEnvironment.EEBUSGo);
+
+            var eebusGo  = TestEnvironment.RequireSubmodule(
+                               Implementation switch {
+                                   Enbility  => TestEnvironment.EEBUSGo,
+                                   EVCC      => TestEnvironment.EVCCEEBUSGo,
+                                   _         => throw new ArgumentException($"Unknown implementation '{Implementation}'.")
+                               }
+                           );
 
             problems.Clear();
 
@@ -133,7 +150,7 @@ namespace cloud.charging.open.protocols.EEBUS.Interop.tests
             Assert.That(SHIPCertificates.TryGetSKI(certificate, out var ourSKI, out var error), Is.True, error);
 
             controlBox   = await GoPeer.Start(
-                                     TestEnvironment.EEBUSGo,
+                                     eebusGo,
                                      "./examples/controlbox",
                                      tcpPort => [ "-port",      tcpPort.ToString(),
                                                   "-remoteski", ourSKI. ToString() ]

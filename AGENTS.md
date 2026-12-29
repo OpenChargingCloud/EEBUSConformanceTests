@@ -17,6 +17,7 @@ code, comments, documentation and commit messages.
 | Generator of the SPINE model | `Apps/EEBUSModelGen` |
 | SHIP, SPINE and use cases, with their unit tests | `libs/WWCP_EEBUS`: `WWCP_EEBUS_SHIP`, `WWCP_EEBUS_SPINE`, `WWCP_EEBUS_UseCases` |
 | Go reference implementations | `libs/ship-go`, `libs/spine-go`, `libs/eebus-go` |
+| Fork of eebus-go by evcc, a second peer for the interoperability tests | `libs/evcc-eebus-go` |
 | Plan, protocol digest, status of the work packages | [WORKPLAN.md](WORKPLAN.md) |
 | Architecture decisions | `docs/adr/` |
 | Contradictions and defects found so far | [docs/spec-deviations.md](docs/spec-deviations.md) |
@@ -45,7 +46,8 @@ do not read all of it.
   `TimeProvider`, and tests advance a `FakeTimeProvider` instead of sleeping.
   Only a foreign peer runs in real time.
 - **Do not change the Go submodules.** If a peer has a bug, work around it in
-  the test and explain it there. Reporting it upstream is up to the maintainer.
+  the test and explain it there. Reporting it upstream is up to the maintainer;
+  look first whether it is known, also in the fork of evcc.
 - **No secrets in output.** The Go peers print their private key; use
   `GoPeer.WithoutKeys` for everything which may end up in a CI log.
 
@@ -83,7 +85,7 @@ dotnet test  libs/WWCP_EEBUS/WWCP_EEBUS.sln --no-build --configuration Release -
   other checkout.
 - `ci.yml` and `nightly.yml` build the pins. `upstream-drift.yml` builds the
   upstream branches: `master` for the .NET repositories, `dev` for ship-go,
-  spine-go and eebus-go. Move pins after a green drift run.
+  spine-go and eebus-go, `rollup` for evcc-eebus-go. Move pins after a green drift run.
 - A new dependency of Hermod, Styx or WWCP_Core has to become a submodule here
   and in the checkout steps of all three workflows, and a sibling checkout in
   the workflows of WWCP_EEBUS.
