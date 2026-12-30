@@ -70,6 +70,8 @@ downloads what it needs); without one they report *inconclusive* instead of fail
 So far there is one kind of peer, the `controlbox` example, in two versions: the one of eebus-go and
 the one of evcc's fork. It limits our charging station by LPC and what it feeds into the grid by LPP,
 over real TLS and SHIP - and is switched off, to see the station fall back to its failsafe limits.
+Mostly we connect to it; in the tests which are also of the category `LocalNetwork` it finds us via
+mDNS and connects to us, which needs a network interface with multicast.
 The other peers are listed in [WORKPLAN.md](WORKPLAN.md), WP12.
 
 Run them on **Linux, or inside WSL on Windows**, so that both peers share one network stack:

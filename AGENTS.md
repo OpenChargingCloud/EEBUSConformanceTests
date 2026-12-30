@@ -74,7 +74,8 @@ dotnet test  libs/WWCP_EEBUS/WWCP_EEBUS.sln --no-build --configuration Release -
   ```
 
 - `Loopback` uses real sockets on this machine and runs in the CI.
-  `LocalNetwork` needs multicast and does not.
+  `LocalNetwork` needs multicast and does not, not even where it is `Interop` as
+  well: those tests run in the nightly and the drift run.
 - Tests which need `docs/specs/` or a submodule that is not there are skipped.
   Look at the number of tests and not only at the colour.
 

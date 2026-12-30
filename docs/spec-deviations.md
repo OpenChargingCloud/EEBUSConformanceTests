@@ -548,6 +548,22 @@ wrong in the same way, and so had the conformance suite, which checked the rule 
     value of LPC, and the energy guard of LPP asked for the maximum of consumption. Pinned by
     `LPPTests.BothUseCasesCanRunOnOneDeviceAtOnce`.
 
+Found on 2026-12-30 by letting the `controlbox` connect to us instead of the other way round
+(`ControlBoxConnectsToUsTests`). It is told our SKI and nothing else, and finds the rest via mDNS.
+Every test before had connected to `localhost`, or had been the one who connects.
+
+21. **Nobody could connect to us.** `SHIPWebSocketEndpoint` did not say which address to listen on, and
+    Hermod's `ATCPServer` then takes `localhost`. Our announcement named the right address and port,
+    and whoever followed it was refused. It listens on all addresses now, and takes an `IPAddress`
+    for whoever wants less. Pinned by
+    `SHIPWebSocketEndpointTests.AnEndpoint_IsReachableFromTheNetwork`.
+22. **Our announcement asked everybody to forget the other SHIP nodes.** All of our mDNS records had the
+    cache flush bit set. The PTR record must not: its name, `_ship._tcp.local`, is shared by all SHIP
+    nodes, and RFC 6762, chapter 10.2, reserves the bit for records only one responder can have.
+    Noticed while reading the code for finding 21; the mDNS client of ship-go does not look at
+    the bit, so no test against it would have shown it. Pinned by
+    `SHIPMDNSTests.OnlyRecordsOfOurOwn_AskForACacheFlush`.
+
 One more thing, not in this stack: the `controlbox` example sends its production limit only to a
 device which also supports LPC. `sendProductionLimit` asks `uclpc` for the available scenarios where
 it means `uclpp`. The test works around it by offering both, LPC first. This was known:

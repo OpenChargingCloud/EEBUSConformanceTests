@@ -208,6 +208,8 @@ jobs:
       # above and for one more: two implementations talking over loopback is where timing
       # flakiness lives, and a nightly is the only place a once-in-twenty handshake race
       # ever shows up as a pattern rather than as "retry, it went green".
+      #
+      # And here, unlike in the gate, the peers also have to find us via mDNS ("LocalNetwork").
       - name: Interoperability tests
         timeout-minutes: 60
         run: dotnet test EEBUSConformanceTests.sln --no-build --configuration Release --filter "TestCategory=Interop" --logger "console;verbosity=normal" --logger "trx;LogFilePrefix=interop" --results-directory artifacts

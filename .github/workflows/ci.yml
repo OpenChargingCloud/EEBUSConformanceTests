@@ -219,9 +219,12 @@ jobs:
       # These start the Go implementations as external peers and talk SHIP/SPINE to them
       # over loopback, so they are slower and more timing-dependent than the rest of the
       # suite. The timeout is a runaway guard, not an expectation.
+      #
+      # Without "LocalNetwork": where a peer has to find us via mDNS, a runner without
+      # multicast would turn the gate red for no fault of the commit. The nightly has them.
       - name: Interoperability tests
         timeout-minutes: 45
-        run: dotnet test EEBUSConformanceTests.sln --no-build --configuration Release --filter "TestCategory=Interop" --logger "console;verbosity=normal" --logger "trx;LogFilePrefix=interop" --results-directory artifacts
+        run: dotnet test EEBUSConformanceTests.sln --no-build --configuration Release --filter "TestCategory=Interop&TestCategory!=LocalNetwork" --logger "console;verbosity=normal" --logger "trx;LogFilePrefix=interop" --results-directory artifacts
 
       - name: Upload test results
         if: ${{ !cancelled() }}

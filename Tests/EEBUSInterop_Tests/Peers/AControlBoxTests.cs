@@ -49,9 +49,9 @@ namespace cloud.charging.open.protocols.EEBUS.Interop.tests
     /// to us: the certificate, TLS, the WebSocket, the SHIP handshake, the
     /// discovery, the heartbeat and the limits.
     ///
-    /// The control box is not told where we are, and does not find us: we
-    /// connect to it directly, so that no test depends on mDNS working in
-    /// whatever container it runs in.
+    /// The control box is not told where we are, and does not find us unless a
+    /// test asks for it: we connect to it directly, so that only the tests about
+    /// being found depend on mDNS working in whatever container they run in.
     ///
     /// The control box and everything up to SHIP live in real time. Only the
     /// clock of our own SPINE device is ours to move: whether it falls back after
@@ -102,6 +102,8 @@ namespace cloud.charging.open.protocols.EEBUS.Interop.tests
         private   SHIPNode                  node         = null!;
         private   SHIPWebSocketEndpoint     endpoint     = null!;
         private   SPINEOverSHIP             spine        = null!;
+        private   SHIPMDNSDiscovery?        discovery;
+        private   SHIPConnection?           connection;
 
         private TaskCompletionSource<(SPINERemoteDevice Device, SPINEResponse Response)>  discovered  = null!;
 
@@ -163,6 +165,7 @@ namespace cloud.charging.open.protocols.EEBUS.Interop.tests
             discovered   = new (TaskCreationOptions.RunContinuationsAsynchronously);
             disconnected = new (TaskCreationOptions.RunContinuationsAsynchronously);
 
+            node. OnNewConnection += (_, newConnection)           => connection = newConnection;
             spine.OnDiscovered    += (_, remoteDevice, response)  => discovered.TrySetResult((remoteDevice, response));
             spine.OnError         += (_, _, exception)            => Problem($"exception: {exception}");
             spine.OnDisconnected  += (_, _)                       => { Problem(ConnectionEnded); disconnected.TrySetResult(); };
@@ -182,6 +185,9 @@ namespace cloud.charging.open.protocols.EEBUS.Interop.tests
             foreach (var system in ControllableSystems)
                 system.Heartbeat.Dispose();
 
+            if (discovery is not null)
+                await discovery.DisposeAsync();
+
             if (endpoint is not null)
                 await endpoint.ShutdownAsync();
 
@@ -197,7 +203,7 @@ namespace cloud.charging.open.protocols.EEBUS.Interop.tests
 
         #endregion
 
-        #region (protected) Problem(Text) / ConnectAndDiscover() / WatchTheHeartbeat(EnergyGuard) / LoseTheConnection()
+        #region (protected) Problem(Text) / ConnectAndDiscover() / BeFindable() / BeConnectedAndDiscover() / WatchTheHeartbeat(EnergyGuard) / LoseTheConnection()
 
         protected void Problem(String Text)
         {
@@ -214,26 +220,91 @@ namespace cloud.charging.open.protocols.EEBUS.Interop.tests
         protected async Task<SPINERemoteEntity> ConnectAndDiscover()
         {
 
-            SHIPConnection? connection  = null;
+            SHIPConnection? ourConnection  = null;
 
             // It has printed its certificate, but may not be listening yet.
-            for (var attempt = 0; connection is null && attempt < 50; attempt++)
+            for (var attempt = 0; ourConnection is null && attempt < 50; attempt++)
             {
 
-                connection = await endpoint.ConnectToAsync("127.0.0.1", IPPort.Parse(controlBox!.TCPPort));
+                ourConnection = await endpoint.ConnectToAsync("127.0.0.1", IPPort.Parse(controlBox!.TCPPort));
 
-                if (connection is null)
+                if (ourConnection is null)
                     await Task.Delay(200);
 
             }
 
-            Assert.That(connection, Is.Not.Null, "The control box does not accept connections.");
+            Assert.That(ourConnection, Is.Not.Null, "The control box does not accept connections.");
+
+            return await Discover();
+
+        }
+
+
+        /// <summary>
+        /// Listen for connections, and announce ourselves via mDNS, which is how
+        /// the control box finds a device it was told to trust. It is not told an
+        /// address, neither by its command line nor by us.
+        /// </summary>
+        protected async Task BeFindable()
+        {
+
+            await endpoint.StartAsync();
+
+            // A name of its own for every test: an announcement may outlive the
+            // device it was about.
+            var name   = $"EVSE-Interop-{node.SKI.ToString()[..8]}";
+
+            discovery  = new SHIPMDNSDiscovery(name);
+
+            await discovery.AnnounceAsync(
+                      new SHIPServiceInstance(
+                          name,
+                          new SHIPServiceTXT(
+                              node.SHIPId,
+                              node.SKI,
+                              endpoint.Path,
+                              DeviceBrand:  "GraphDefined",
+                              DeviceModel:  "Interop",
+                              DeviceType:   "ChargingStation"
+                          ),
+                          endpoint.TCPPort.ToUInt16()
+                      )
+                  );
+
+        }
+
+
+        /// <summary>
+        /// Wait until the control box has connected to us and return the entity of
+        /// its energy guard. We do nothing for it but to be findable.
+        /// </summary>
+        protected async Task<SPINERemoteEntity> BeConnectedAndDiscover()
+        {
+
+            var energyGuard = await Discover();
+
+            Assert.That(connection!.Role, Is.EqualTo(SHIPRoles.Server), "It was us who connected.");
+
+            return energyGuard;
+
+        }
+
+
+        /// <summary>
+        /// Wait until the control box is discovered, whoever has connected to whom.
+        /// </summary>
+        private async Task<SPINERemoteEntity> Discover()
+        {
 
             var finished = await Task.WhenAny(discovered.Task, Task.Delay(Patience));
 
             Assert.That(finished,
                         Is.SameAs(discovered.Task),
-                        $"The control box was not discovered; SHIP is in state '{connection!.State}' ({connection.Error}).");
+                        "The control box was not discovered; " +
+                        (connection is null
+                             ? "there was no connection at all."
+                             : $"SHIP is in state '{connection.State}' ({connection.Error}).") +
+                        Environment.NewLine + GoPeer.WithoutKeys(controlBox!.Output));
 
             var (remoteDevice, response) = await discovered.Task;
 
@@ -283,6 +354,7 @@ namespace cloud.charging.open.protocols.EEBUS.Interop.tests
             await disconnected.Task.WaitAsync(Patience);
 
             discovered = new (TaskCreationOptions.RunContinuationsAsynchronously);
+            connection = null;
 
         }
 
