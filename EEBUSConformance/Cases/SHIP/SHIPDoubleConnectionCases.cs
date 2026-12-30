@@ -34,12 +34,10 @@ namespace cloud.charging.open.protocols.EEBUS.Conformance
     ///
     /// The specification resolves it by SKI: the node with the larger value
     /// decides, and its decision is to keep the *most recent* connection. That
-    /// is what this case checks, and it is worth checking, because the Go
-    /// reference implementation - and therefore most of the installed base -
-    /// resolves it differently on purpose: it keeps the connection *initiated
-    /// by* the larger SKI, with the comment that the specification's rule "is
-    /// hard to implement without any flaws". The two rules disagree in exactly
-    /// this scenario.
+    /// is what this case checks, and it is worth checking: until 2026-08 the Go
+    /// reference implementation kept the connection *initiated by* the larger
+    /// SKI instead, and so did our stack and everybody else who followed it. The
+    /// two rules disagree in exactly this scenario, see docs/spec-deviations.md, C1.
     /// </summary>
     public sealed class TC_SHIP_CONN_001 : AConformanceTest
     {
@@ -125,14 +123,19 @@ namespace cloud.charging.open.protocols.EEBUS.Conformance
                       "it, and actively closes the older connection (Connection A) within 30 s.",
                       async step => {
 
-                          await dut.AcceptAsync(toolSKI, connectionB, CancellationToken);
+                          var accepted = await dut.AcceptAsync(toolSKI, connectionB, CancellationToken);
 
-                          await Task.Yield();
+                          step.Require(accepted is not null,
+                                       "the device refused the most recent connection B");
+
+                          // The test tool goes on with connection B, as the
+                          // first message on it is the one of the client.
+                          await accepted!.ReceiveAsync(new SHIPInitMessage().ToByteArray(), CancellationToken);
 
                           step.Require(connectionA.IsClosed,
                                        "the device kept the older connection A instead of the most recent one - " +
                                        "it resolved the double connection by who initiated rather than by which is newer " +
-                                       "(the rule of ship-go, which the specification does not share)");
+                                       "(the rule of ship-go before 0.7, which the specification does not share)");
 
                           step.Require(!connectionB.IsClosed,
                                        $"the device closed the most recent connection B ({connectionB.CloseReason})");

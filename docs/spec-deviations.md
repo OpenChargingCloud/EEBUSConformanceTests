@@ -347,30 +347,40 @@ specification alone. Details and the platform differences are in the ADR.
 Findings of WP11, where running the official test specifications against this stack turned up a
 disagreement rather than a bug of ours. The bugs it turned up are in the section below.
 
-### C1 — the double connection rule of SHIP 12.2.2 and the one everybody implements are not the same
+### C1 — resolved: the double connection rule of SHIP 12.2.2 and the one everybody implemented
 
-*Found: 2026-07-26 (WP11), `TC_SHIP_CONN_001`.*
+*Found: 2026-07-26 (WP11), `TC_SHIP_CONN_001`. Resolved: 2026-12-30.*
 
 SHIP TS 1.0.1 chapter 12.2.2 resolves two simultaneous connections to the same partner by SKI:
-the node with the larger value **keeps the most recent connection** and closes the others. The
-official test case checks exactly that, with the device under test holding the larger SKI.
+the node with the larger value **keeps the most recent connection** and closes the others.
 
-ship-go does something else, and says so in a comment: *"This is hard to implement without any
-flaws. Therefore I chose a different approach: The connection initiated by the higher SKI will
-be kept"* (`hub/hub_connections_registry.go`). The two rules disagree precisely in the scenario
-of the test case.
+ship-go did something else and kept the connection *initiated by* the higher SKI. We followed it,
+as each side would otherwise have kept a different connection, and let `TC_SHIP_CONN_001` fail
+on purpose. On 2026-08-02 ship-go changed to the rule of the specification
+([#96](https://github.com/enbility/ship-go/pull/96), released with 0.7.0 on 2026-11-30), and so did
+the fork of evcc. From then on it was us who made both connections disappear: with the old
+rule 12 of 40 runs of `DoubleConnectionTests` failed, and in 7 of them nothing was left.
 
-They cannot both be followed, and following the specification alone is worse than useless:
-against a ship-go peer — which is EVCC and most of the installed base — the two sides would keep
-*different* connections and neither would work. Our stack therefore follows ship-go, and
-`TC_SHIP_CONN_001` **fails**, on purpose.
+**What we do:** the rule of the specification. The node with the bigger SKI keeps the most recent
+connection. The one with the smaller SKI uses the most recent one as well but closes nothing for
+3 seconds; if the partner closes the one in use, it goes back to the other. `TC_SHIP_CONN_001`
+passes, and there is no `KnownDeviation` left in the catalog.
 
-**What we do:** `SHIPNode.KeepThisConnection` implements the ship-go rule. The conformance
-report says "failed" for `TC_SHIP_CONN_001`, because that is what a certification body has to
-see; the catalog entry carries the reason as a `KnownDeviation`, so the self test reports it as
-inconclusive-with-explanation rather than turning the build red over a decision which has
-already been taken. If the ecosystem ever converges on the specification's rule, this is a
-one-line change and a deleted paragraph.
+**With a ship-go before 0.7**, which is still in the field, one case needs care: we have the bigger
+SKI, and its connection arrives after ours. It drops its own one before it has said anything. So we
+close the older connection only when the partner has begun the SHIP handshake on the new one, or has
+kept it open for a second. The second half is for the fork of evcc: with the smaller SKI it says
+nothing on its new connection and waits 3 seconds for us to close the older one. Both are pinned
+by `SHIPNodeTests` (`AConnectionThePartnerDropsAtOnce_DoesNotReplaceAnother`,
+`AConnectionThePartnerKeepsSilentlyOpen_ReplacesTheOther`); the first was not tested against an old
+ship-go.
+
+**What remains:** ship-go, unlike the fork of evcc, does not wait when it has the smaller SKI, but closes the older connection
+itself. If two connections cross so closely that each side sees another one as the most recent, both
+can still disappear when we have the bigger SKI. ship-go describes this as open in its own code.
+
+**Not verified against the document:** `docs/specs` was not at hand. The rule and the 3 seconds
+are taken from the quotations of chapter 12.2.2 in `hub/hub_connections_registry.go` of ship-go.
 
 ### C2 — TC_SHIP_HELLO_001/002/004 expect a server to start the protocol handshake
 
@@ -563,6 +573,18 @@ Every test before had connected to `localhost`, or had been the one who connects
     Noticed while reading the code for finding 21; the mDNS client of ship-go does not look at
     the bit, so no test against it would have shown it. Pinned by
     `SHIPMDNSTests.OnlyRecordsOfOurOwn_AskForACacheFlush`.
+
+Found on 2026-12-30 by having the control box and our station connect to each other
+(`DoubleConnectionTests`), next to the outdated rule of C1.
+
+23. **A close for the reason "unspecific" was an error.** `ConnectionCloseReasons.TryParse` only knew
+    "removedConnection". ship-go gives the other reason when it closes one of two connections; we
+    took its message for a broken one and did not confirm it. Pinned by
+    `SHIPMessageRoundtripTests.CloseMessage_Roundtrip`, which now tries every reason.
+24. **We told the partner that it was no longer known.** The older of two connections was closed for the
+    reason "removedConnection", which according to ship-go means that the partner was removed from
+    the known devices. It is "unspecific" now, and `SHIPNode.OnDisconnected` is no longer raised for
+    a partner which is still connected.
 
 One more thing, not in this stack: the `controlbox` example sends its production limit only to a
 device which also supports LPC. `sendProductionLimit` asks `uclpc` for the available scenarios where

@@ -1,19 +1,19 @@
 # EEBUS conformance report — WWCP_EEBUS
 
-*2026-12-27 23:14:59 UTC · GraphDefined GmbH · SHIP 1.0 · SPINE 1.3.0 · actors CS, EG, GCP, MA, MU*
+*2026-12-30 14:39:37 UTC · GraphDefined GmbH · SHIP 1.0 · SPINE 1.3.0 · actors CS, EG, GCP, MA, MU*
 
 Catalog: `EEBus_SHIP_TestSpecification_V1.0.0`, `EEBus_SPINE_TestSpecification_V1.0.0`. Identifiers are the official ones.
 
 | Verdict | Cases |
 |---|---|
-| ✅ passed | 249 |
+| ✅ passed | 250 |
 | ⚠️ warning | 3 |
-| ❌ failed | 1 |
+| ❌ failed | 0 |
 | ➖ not applicable | 14 |
 | 🚧 not implemented | 0 |
 | ❔ inconclusive | 0 |
 
-**1 mandatory test case(s) which applied to this device did not pass.**
+**Every mandatory test case which applied to this device passed.**
 
 ## Test cases
 
@@ -27,7 +27,7 @@ Catalog: `EEBus_SHIP_TestSpecification_V1.0.0`, `EEBus_SPINE_TestSpecification_V
 
 | Test case | Title | DUT | M/O | Verdict | Note |
 |---|---|---|---|---|---|
-| `TC_SHIP_CONN_001` | Resolve simultaneous connections by SKI (DUT has larger SKI) | ServerAndClient | M | ❌ failed | the device kept the older connection A instead of the most recent one - it resolved the double connection by who initiated rather than by which is newer (the rule of ship-go, which the specification does not share) |
+| `TC_SHIP_CONN_001` | Resolve simultaneous connections by SKI (DUT has larger SKI) | ServerAndClient | M | ✅ passed |  |
 
 ### SHIP — ROLE
 
@@ -451,19 +451,6 @@ Catalog: `EEBus_SHIP_TestSpecification_V1.0.0`, `EEBus_SPINE_TestSpecification_V
 
 ## What happened
 
-### `TC_SHIP_CONN_001` — Resolve simultaneous connections by SKI (DUT has larger SKI)
-
-❌ **failed** — the device kept the older connection A instead of the most recent one - it resolved the double connection by who initiated rather than by which is newer (the rule of ship-go, which the specification does not share)
-
-Verifies `SHIP-TS-CONN-01`.
-
-> **Known deviation.** This stack resolves a double connection the way ship-go does - keeping the connection initiated by the larger SKI rather than the most recent one - because doing otherwise would leave the two sides keeping different connections against the whole installed base. See docs/spec-deviations.md, C1.
-
-| Step | Action | Expected | Result |
-|---|---|---|---|
-| 1 | The test tool waits passively for the DUT to actively initiate a SHIP connection (Connection A) to the test tool. | The DUT initiates a TCP connection (Connection A) to the test tool. | ✅ passed |
-| 2 | As soon as the test tool receives the incoming TCP stream for connection A, it immediately establishes a second, simultaneous SHIP connection (Connection B) to the DUT using the exact same certificate. | The DUT keeps the most recent connection (Connection B) open, continues with the SME phases on it, and actively closes the older connection (Connection A) within 30 s. | ❌ the device kept the older connection A instead of the most recent one - it resolved the double connection by who initiated rather than by which is newer (the rule of ship-go, which the specification does not share) |
-
 ### `TC_SPINE_COMP_006` — Version format variations
 
 ⚠️ **warning** — passed, with a behaviour the specification tolerates only for now
@@ -510,7 +497,7 @@ Verifies `[LPP-TS-001/1]`, `[LPP-TS-008]`, `[LPP-TS-008/1]`, `[LPP-TS-025]`.
 |---|---|---|---|
 | `SHIP-TS-MDNS-01` | SHIP 7.3.2 | `TC_SHIP_MDNS_001` | ✅ passed |
 | `SRIP-TS-TXT-01` | SRIP 2.2 | `TC_SHIP_MDNS_001` | ✅ passed |
-| `SHIP-TS-CONN-01` | SHIP 12.2.2 | `TC_SHIP_CONN_001` | ❌ failed |
+| `SHIP-TS-CONN-01` | SHIP 12.2.2 | `TC_SHIP_CONN_001` | ✅ passed |
 | `SHIP-TS-ROLE-01` | SHIP 13.4.1 | `TC_SHIP_ROLE_001`, `TC_SHIP_ROLE_002`, `TC_SHIP_ROLE_003` | ✅ passed |
 | `SHIP-TS-SEC-01` | SHIP 12.2 | `TC_SHIP_SEC_001` | ✅ passed |
 | `SHIP-TS-SEC-02` | SHIP 12.2 | `TC_SHIP_SEC_002` | ✅ passed |

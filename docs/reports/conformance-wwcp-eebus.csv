@@ -1,6 +1,6 @@
 testCase;layer;group;title;dutRole;actor;mandatory;verdict;requirements;note
 TC_SHIP_MDNS_001;SHIP;MDNS;Validate mDNS TXT record;Server;Any;M;passed;SHIP-TS-MDNS-01 SRIP-TS-TXT-01;
-TC_SHIP_CONN_001;SHIP;CONN;Resolve simultaneous connections by SKI (DUT has larger SKI);ServerAndClient;Any;M;failed;SHIP-TS-CONN-01;the device kept the older connection A instead of the most recent one - it resolved the double connection by who initiated rather than by which is newer (the rule of ship-go, which the specification does not share)
+TC_SHIP_CONN_001;SHIP;CONN;Resolve simultaneous connections by SKI (DUT has larger SKI);ServerAndClient;Any;M;passed;SHIP-TS-CONN-01;
 TC_SHIP_ROLE_001;SHIP;ROLE;DUT as SME server;Server;Any;M;passed;SHIP-TS-ROLE-01 SHIP-TS-CMI-01;
 TC_SHIP_ROLE_002;SHIP;ROLE;DUT as SME client;Client;Any;M;passed;SHIP-TS-ROLE-01 SHIP-TS-CMI-01;
 TC_SHIP_ROLE_003;SHIP;ROLE;Simultaneous role polymorphism;ServerAndClient;Any;M;passed;SHIP-TS-ROLE-01;

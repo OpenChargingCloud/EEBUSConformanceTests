@@ -99,9 +99,9 @@ namespace cloud.charging.open.protocols.EEBUS.Interop.tests
         protected GoPeer?                   controlBox;
 
         private   X509Certificate2          certificate  = null!;
-        private   SHIPNode                  node         = null!;
-        private   SHIPWebSocketEndpoint     endpoint     = null!;
-        private   SPINEOverSHIP             spine        = null!;
+        protected SHIPNode                  node         = null!;
+        protected SHIPWebSocketEndpoint     endpoint     = null!;
+        protected SPINEOverSHIP             spine        = null!;
         private   SHIPMDNSDiscovery?        discovery;
         private   SHIPConnection?           connection;
 
@@ -128,6 +128,17 @@ namespace cloud.charging.open.protocols.EEBUS.Interop.tests
 
         #endregion
 
+        #region (protected virtual) OurSKIIsBigger
+
+        /// <summary>
+        /// Whether our SKI has to be the bigger one of the two, or null when it
+        /// does not matter. It decides who resolves a double connection.
+        /// </summary>
+        protected virtual Boolean? OurSKIIsBigger
+            => null;
+
+        #endregion
+
         #region SetUp / TearDown
 
         [SetUp]
@@ -147,18 +158,38 @@ namespace cloud.charging.open.protocols.EEBUS.Interop.tests
             problems.Clear();
 
             time         = new FakeTimeProvider(DateTimeOffset.UtcNow);
-            certificate  = SHIPCertificates.GenerateCertificate("EVSE-Interop");
+            var ourSKI   = default(SKI);
 
-            Assert.That(SHIPCertificates.TryGetSKI(certificate, out var ourSKI, out var error), Is.True, error);
+            // Both sides make their own certificate, so whose SKI is the bigger one
+            // is a matter of luck: start again until it is as the test needs it.
+            // With new certificates on both sides, as nearly every SKI is smaller
+            // than one which begins with "ff".
+            for (var attempt = 0; controlBox is null && attempt < 50; attempt++)
+            {
 
-            controlBox   = await GoPeer.Start(
-                                     eebusGo,
-                                     "./examples/controlbox",
-                                     tcpPort => [ "-port",      tcpPort.ToString(),
-                                                  "-remoteski", ourSKI. ToString() ]
-                                 );
+                certificate?.Dispose();
+                certificate  = SHIPCertificates.GenerateCertificate("EVSE-Interop");
 
-            node         = new SHIPNode(ourSKI, SHIP_Id.Parse("EVSE-Interop"), new InMemoryTrustStore([ controlBox.SKI ]));
+                Assert.That(SHIPCertificates.TryGetSKI(certificate, out ourSKI, out var error), Is.True, error);
+
+                controlBox   = await GoPeer.Start(
+                                         eebusGo,
+                                         "./examples/controlbox",
+                                         tcpPort => [ "-port",      tcpPort.ToString(),
+                                                      "-remoteski", ourSKI. ToString() ]
+                                     );
+
+                if (OurSKIIsBigger.HasValue && ourSKI > controlBox.SKI != OurSKIIsBigger.Value)
+                {
+                    await controlBox.DisposeAsync();
+                    controlBox = null;
+                }
+
+            }
+
+            Assert.That(controlBox, Is.Not.Null, "No control box with a suitable SKI.");
+
+            node         = new SHIPNode(ourSKI, SHIP_Id.Parse("EVSE-Interop"), new InMemoryTrustStore([ controlBox!.SKI ]));
             endpoint     = new SHIPWebSocketEndpoint(node, certificate, IPPort.Parse(0));
             device       = new SPINELocalDevice("d:_i:19667_EVSE-Interop", DeviceTypeType.ChargingStation, TimeProvider: time);
             spine        = new SPINEOverSHIP(node, device);
@@ -245,10 +276,12 @@ namespace cloud.charging.open.protocols.EEBUS.Interop.tests
         /// the control box finds a device it was told to trust. It is not told an
         /// address, neither by its command line nor by us.
         /// </summary>
-        protected async Task BeFindable()
+        /// <param name="TCPPort">The TCP port to announce, if it is not the one we listen on.</param>
+        protected async Task BeFindable(UInt16? TCPPort = null)
         {
 
-            await endpoint.StartAsync();
+            if (!TCPPort.HasValue)
+                await endpoint.StartAsync();
 
             // A name of its own for every test: an announcement may outlive the
             // device it was about.
@@ -267,7 +300,7 @@ namespace cloud.charging.open.protocols.EEBUS.Interop.tests
                               DeviceModel:  "Interop",
                               DeviceType:   "ChargingStation"
                           ),
-                          endpoint.TCPPort.ToUInt16()
+                          TCPPort ?? endpoint.TCPPort.ToUInt16()
                       )
                   );
 

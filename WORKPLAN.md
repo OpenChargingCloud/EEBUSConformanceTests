@@ -54,13 +54,13 @@ approval); afterwards the submodule pointer is updated here.
 | **WP10** | ✅ done — **the e-mobility simulations** (`EEBUSSimulations/`, `eebus sim <name>`): the five scenarios of § 5 on one `FakeTimeProvider`, each producing a story with rule numbers and a table of numbers over time. The most valuable of them is `device-replay`, which feeds the **recorded answers of real products** through the ordinary datagram path and reports not what the device said but **what our stack could do with it** — a real Elli wallbox announces seven use cases and we can play all seven, including the EV charging summary, which has no Go reference and was written from the specification alone. It also turned finding U3 into U5. 15 smoke tests |
 | **WP11a** | ✅ done — **the conformance test suite, protocol half** (`EEBUSConformance/`, `eebus conform`): the **whole official catalog** — 33 `TC_SHIP_*` and 31 `TC_SPINE_*` cases with their 52 requirements, roles, applicability and preconditions — as checked-in data, and **every one of the 64 executable** against a device. The test tool is deliberately not a SHIP node: half the catalog consists of things a well behaved node would never do, and all of it runs on a `FakeTimeProvider`, so twenty minutes of protocol take a few hundred milliseconds. Against our own stack: **60 passed, 1 warning, 1 failed, 2 not applicable** — and the run found **four real defects** (findings 4–7 in `docs/spec-deviations.md`), the worst of them one line which failed five test cases at once: the data exchange state refused every SME control message, so a perfectly legal access methods request killed the connection. The one failure is `TC_SHIP_CONN_001` and it stays: the specification's double connection rule and the one ship-go implements disagree, and following the specification would break us against the entire installed base (finding C1). 75 conformance tests |
 | **WP11b** | ✅ done — **the conformance test suite, use case half**: `EEBus_UC_HighLevel_TestSpecification_{LPC,LPP,MGCP,MPC}_V1.0.2` — **203 abstract test cases** (LPC 51, LPP 51, MGCP 47, MPC 54) and their **216 requirements**, all of them executable, together with the four `EEBus_UC_ParameterSheet_*_V1.0.2` worksheets as JSON. The whole catalog is now **267 entries, 267 executable**. Against our own stack: **231 passed, 3 warnings, 1 failed, 32 not applicable, 0 inconclusive** — and the run found **six more real defects** (findings 8–13), the largest of them a rule which was not implemented at all: in "init", the failsafe state and "unlimited/autonomous", nothing but the limit may be written before a heartbeat and a limit have arrived, and the failsafe values were writable by anybody who could open a connection. The identifiers are `ATC_*` rather than `TC_*` — these specifications define *abstract* test cases, out of which the data sets of their section 6.11 derive **452 specific** ones, and the catalog carries both counts |
-| **WP12** | 🟡 begun — the stack talks to a foreign implementation for the first time: **the `controlbox` of eebus-go limits our charging station by LPC** over real TLS, WebSocket and SHIP, is refused in a way it understands, and **when it disappears the station falls back to its failsafe limit until it is back**. What was missing for it was `SPINEOverSHIP` in WWCP_EEBUS, the connection between the two halves of the stack; until then every SPINE test ran over a loopback. Getting there found three defects the loopback had hidden (findings 16–18 in `docs/spec-deviations.md`). Since 2026-12-29 it **limits our production by LPP** as well, which showed that our production limit had had the wrong sign on the wire all along (finding 19). All of it runs against two control boxes, the one of enbility and the one of evcc's fork. Since 2026-12-30 they also **find us via mDNS and connect to us**, which showed that nobody could have: our endpoint only listened on `localhost` (finding 21). The other rows of the matrix are open |
+| **WP12** | 🟡 begun — the stack talks to a foreign implementation for the first time: **the `controlbox` of eebus-go limits our charging station by LPC** over real TLS, WebSocket and SHIP, is refused in a way it understands, and **when it disappears the station falls back to its failsafe limit until it is back**. What was missing for it was `SPINEOverSHIP` in WWCP_EEBUS, the connection between the two halves of the stack; until then every SPINE test ran over a loopback. Getting there found three defects the loopback had hidden (findings 16–18 in `docs/spec-deviations.md`). Since 2026-12-29 it **limits our production by LPP** as well, which showed that our production limit had had the wrong sign on the wire all along (finding 19). All of it runs against two control boxes, the one of enbility and the one of evcc's fork. Since 2026-12-30 they also **find us via mDNS and connect to us**, which showed that nobody could have: our endpoint only listened on `localhost` (finding 21). When both sides connect at once, **the same connection survives on both** (C1, findings 23 and 24). The other rows of the matrix are open |
 | WP13–WP14 | open (order see § 10) |
 
-**Test inventory (2026-12-30):** 123 SHIP + 109 SPINE + 204 use case tests within the stack (8 of
+**Test inventory (2026-12-30):** 133 SHIP + 109 SPINE + 206 use case tests within the stack (10 of
 them `[Category("Loopback")]`: real sockets on this machine; 1 `[Category("LocalNetwork")]`:
-multicast), 264 conformance tests
-within the test bench, 12 simulation smoke tests, 25 interoperability tests (green in WSL; 4 of
+multicast), 265 conformance tests
+within the test bench, 12 simulation smoke tests, 33 interoperability tests (green in WSL; 12 of
 them are `LocalNetwork` as well, because the peer has to find us). The CI runs `Loopback` and excludes `LocalNetwork`, because runners
 provide neither multicast nor a free port 5353 reliably.
 
@@ -274,10 +274,10 @@ Reference: `libs/ship-go/cert/cert.go`, `hub/hub_connections_cert*`.
    WebSocket close.
 
 **Double connections (SHIP 12.2.2):** if both sides connect at the same time, exactly one
-connection wins, decided by comparing the SKI values. What ship-go does (a documented,
-deliberate deviation): "the connection **initiated by the higher SKI** is kept" —
-`hub/hub_connections_registry.go` (`keepThisConnection`). We implement the same rule (for
-interoperability!) and test both directions.
+connection wins, decided by comparing the SKI values: the side with the bigger SKI keeps the
+**most recent** one, the other side waits up to 3 seconds for that. ship-go had a rule of its own
+until 0.7.0 ("the connection initiated by the higher SKI is kept"), and so had we; see C1 in
+`docs/spec-deviations.md`.
 
 **Reconnection:** not part of the specification; ship-go uses an exponential backoff
 (1st / 2nd / 3rd+ attempt: 0–3 s / 3–10 s / 10–20 s). Adopt it (configurable, TimeProvider based).
@@ -1291,9 +1291,11 @@ In order of priority:
 >    append").
 > 3. **`TC_OCC_*` was not needed yet.** Every quirk we know about is already a test somewhere
 >    else; the prefix stays reserved.
-> 4. **A failing case can be a decision rather than a defect.** `TC_SHIP_CONN_001` fails and will
->    keep failing (finding C1), so the catalog entry carries a `KnownDeviation`: the report says
+> 4. **A failing case can be a decision rather than a defect.** `TC_SHIP_CONN_001` failed on
+>    purpose (finding C1), so the catalog entry carried a `KnownDeviation`: the report says
 >    "failed", the self test says "knowingly", and the reason is one click away in either.
+>    *Since 2026-12-30 it passes*, as ship-go now follows the specification and so do we. The
+>    catalog has no known deviation at the moment.
 >
 > **The four defects it found** are findings 4–7 in `docs/spec-deviations.md`. The largest was one
 > `if`: the SHIP data exchange state accepted data messages and nothing else, so an access methods
@@ -1365,7 +1367,7 @@ In order of priority:
   | `ship-go/examples/quickstart` respectively `client` | SHIP | the handshake up to complete, close, a double connection |
   | `eebus-go/examples/evse` ↔ our CEM | SPINE + use cases | discovery, EVSECC/EVCC, the OPEV limits |
   | `eebus-go/examples/hems` ↔ our EVSE/EV simulation | SPINE + use cases | the same from the other direction |
-  | ✅ `eebus-go/examples/controlbox` and the one of `evcc-eebus-go` ↔ our controllable system | use cases LPC, LPP | ✅ limit, refusal, heartbeat, failsafe and return (the §14a chain), the production limit; it connects to us, and comes back by itself |
+  | ✅ `eebus-go/examples/controlbox` and the one of `evcc-eebus-go` ↔ our controllable system | use cases LPC, LPP | ✅ limit, refusal, heartbeat, failsafe and return (the §14a chain), the production limit; it connects to us, comes back by itself, and a double connection is resolved |
   | `eebus-go/examples/ced` ↔ our energy guard | use case LPC | the same from the other direction |
   | EVCC (a binary via Docker, with an EEBUS configuration) | end to end | our CS-LPC as a "controllable device" attached to the EVCC HEMS |
   | `EEBUS.Net` (dotnet) | SHIP | a foreign C# peer, the SHIP handshake |

@@ -100,11 +100,7 @@ namespace cloud.charging.open.protocols.EEBUS.Conformance
                  [ "PRE_SHIP_ServerPort", "PRE_SHIP_TestTool_Smaller_SKI",
                    "PRE_SHIP_Mutual_Trust", "PRE_SHIP_TestTool_ServerAndClient" ]) {
                 Applicability         = "Applicable to any DUT where PAR_shipSvc is \"yes\".",
-                NotApplicableBecause  = parameters => parameters.ShipSvc ? null : "the device declares PAR_shipSvc = \"no\"",
-                KnownDeviation        = "This stack resolves a double connection the way ship-go does - keeping the " +
-                                        "connection initiated by the larger SKI rather than the most recent one - " +
-                                        "because doing otherwise would leave the two sides keeping different " +
-                                        "connections against the whole installed base. See docs/spec-deviations.md, C1."
+                NotApplicableBecause  = parameters => parameters.ShipSvc ? null : "the device declares PAR_shipSvc = \"no\""
             },
 
             #endregion
