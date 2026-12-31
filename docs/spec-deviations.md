@@ -586,6 +586,18 @@ Found on 2026-12-30 by having the control box and our station connect to each ot
     the known devices. It is "unspecific" now, and `SHIPNode.OnDisconnected` is no longer raised for
     a partner which is still connected.
 
+Found on 2026-12-31 by letting our station find the control box (`WeFindTheControlBoxTests`). The test
+passed, but only because the control box ran on the same machine: we had called it by its name.
+
+25. **We forgot the addresses of others right after we had learned them.** Before a responder announces
+    a name, it asks whether somebody else is using it (RFC 6762, chapter 8.1). That query has the SRV
+    and TXT record in it, but no address, and `SHIPMDNSDiscovery` took it for an announcement. The
+    library ship-go uses sends three of them. What was left was a host name ending in ".local", which
+    not every machine can resolve. Queries are no announcements any more, and a response without
+    addresses leaves those of the same host as they were. Pinned by
+    `SHIPMDNSTests.AskingWhetherANameIsFree_IsNoAnnouncement` and
+    `AResponseWithoutAddresses_DoesNotForgetThem`.
+
 One more thing, not in this stack: the `controlbox` example sends its production limit only to a
 device which also supports LPC. `sendProductionLimit` asks `uclpc` for the available scenarios where
 it means `uclpp`. The test works around it by offering both, LPC first. This was known:

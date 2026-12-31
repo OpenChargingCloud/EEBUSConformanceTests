@@ -19,6 +19,8 @@
 
 using NUnit.Framework;
 
+using org.GraphDefined.Vanaheimr.Hermod;
+
 using cloud.charging.open.protocols.EEBUS.SPINE;
 using cloud.charging.open.protocols.EEBUS.SPINE.Model;
 using cloud.charging.open.protocols.EEBUS.UseCases.LimitationOfPower;
@@ -291,6 +293,45 @@ namespace cloud.charging.open.protocols.EEBUS.Interop.tests
 
                 Assert.That(problems,                          Is.EqualTo(new[] { ConnectionEnded }));
 
+            });
+
+        }
+
+        #endregion
+
+        #region AfterAPowerFailure_WeConnectAgainByOurselves()
+
+        /// <summary>
+        /// The same power failure, but nobody tells us to connect: neither at the
+        /// beginning nor when the control box is back. It does not know where we
+        /// are, so without us there would be no connection.
+        /// </summary>
+        [Test]
+        public async Task AfterAPowerFailure_WeConnectAgainByOurselves()
+        {
+
+            endpoint.Reconnector.KeepConnectedTo(
+                controlBox!.SKI,
+                "127.0.0.1",
+                IPPort.Parse(controlBox.TCPPort)
+            );
+
+            await WatchTheHeartbeat(await Discover());
+            await controlBox!.WaitFor("Consumption limit accepted.");
+
+            await LoseTheControlBox();
+
+            controlBox!.Restart();
+
+            await WatchTheHeartbeat(await Discover());
+            await controlBox!.WaitFor("Consumption limit accepted.");
+
+            Assert.Multiple(() => {
+                Assert.That(system.StateMachine.State,         Is.EqualTo(PowerLimitationState.Limited));
+                Assert.That(system.ConsumptionLimit.Value,     Is.EqualTo(Limit));
+                Assert.That(system.ConsumptionLimit.IsActive,  Is.True);
+                Assert.That(transitions,                       Is.EqualTo(new UInt32[] { 2, 7, 9 }));
+                Assert.That(problems,                          Is.EqualTo(new[] { ConnectionEnded }));
             });
 
         }

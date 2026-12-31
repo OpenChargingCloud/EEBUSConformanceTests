@@ -139,6 +139,17 @@ namespace cloud.charging.open.protocols.EEBUS.Interop.tests
 
         #endregion
 
+        #region (protected virtual) WhereOthersAre
+
+        /// <summary>
+        /// Where our endpoint learns the addresses of others from. By default it
+        /// is told where the control box is.
+        /// </summary>
+        protected virtual ISHIPDiscovery? WhereOthersAre
+            => null;
+
+        #endregion
+
         #region SetUp / TearDown
 
         [SetUp]
@@ -190,7 +201,7 @@ namespace cloud.charging.open.protocols.EEBUS.Interop.tests
             Assert.That(controlBox, Is.Not.Null, "No control box with a suitable SKI.");
 
             node         = new SHIPNode(ourSKI, SHIP_Id.Parse("EVSE-Interop"), new InMemoryTrustStore([ controlBox!.SKI ]));
-            endpoint     = new SHIPWebSocketEndpoint(node, certificate, IPPort.Parse(0));
+            endpoint     = new SHIPWebSocketEndpoint(node, certificate, IPPort.Parse(0), Discovery: WhereOthersAre);
             device       = new SPINELocalDevice("d:_i:19667_EVSE-Interop", DeviceTypeType.ChargingStation, TimeProvider: time);
             spine        = new SPINEOverSHIP(node, device);
             discovered   = new (TaskCreationOptions.RunContinuationsAsynchronously);
@@ -234,7 +245,7 @@ namespace cloud.charging.open.protocols.EEBUS.Interop.tests
 
         #endregion
 
-        #region (protected) Problem(Text) / ConnectAndDiscover() / BeFindable() / BeConnectedAndDiscover() / WatchTheHeartbeat(EnergyGuard) / LoseTheConnection()
+        #region (protected) Problem(Text) / ConnectAndDiscover() / BeFindable() / BeConnectedAndDiscover() / Discover() / WatchTheHeartbeat(EnergyGuard) / LoseTheConnection()
 
         protected void Problem(String Text)
         {
@@ -326,7 +337,7 @@ namespace cloud.charging.open.protocols.EEBUS.Interop.tests
         /// <summary>
         /// Wait until the control box is discovered, whoever has connected to whom.
         /// </summary>
-        private async Task<SPINERemoteEntity> Discover()
+        protected async Task<SPINERemoteEntity> Discover()
         {
 
             var finished = await Task.WhenAny(discovered.Task, Task.Delay(Patience));
