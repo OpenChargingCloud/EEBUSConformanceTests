@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2014-2026 GraphDefined GmbH <achim.friedland@graphdefined.com>
+ * Copyright (c) 2014-2027 GraphDefined GmbH <achim.friedland@graphdefined.com>
  * This file is part of EEBUSConformanceTests <https://github.com/OpenChargingCloud/EEBUSConformanceTests>
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -726,7 +726,7 @@ namespace cloud.charging.open.protocols.EEBUS.ModelGen
             var builder = new StringBuilder();
 
             builder.AppendLine("/*");
-            builder.AppendLine(" * Copyright (c) 2014-2026 GraphDefined GmbH <achim.friedland@graphdefined.com>");
+            builder.AppendLine(" * Copyright (c) 2014-2027 GraphDefined GmbH <achim.friedland@graphdefined.com>");
             builder.AppendLine(" * This file is part of WWCP EEBUS <https://github.com/OpenChargingCloud/WWCP_EEBUS>");
             builder.AppendLine(" *");
             builder.AppendLine(" * Licensed under the Apache License, Version 2.0 (the \"License\");");
